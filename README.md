@@ -67,6 +67,7 @@ export REFHUB_API_KEY=rhk_<publicId>_<secret>   # data routes
 refhub vaults list
 refhub enrich --vault <id>                       # semantic scholar enrichment
 refhub pdf upload --vault <id> --item <id> --file <f>  # pdf → google drive
+refhub pdf download --vault <id> --item <id> --output <f>  # google drive → pdf
 refhub --help               # discover all commands
 ```
 
@@ -210,4 +211,4 @@ Verified against the live API that `POST/PATCH /vaults/:vaultId/items[/:itemId]`
 
 **Naming:** `data.driveUrl` (upload response) / `drive_pdf_url` (read routes) and `pdf_url` (publisher-hosted PDF, on the publication object) are unrelated fields — deliberately named differently to avoid confusion, since they used to share a near-identical name (`pdfUrl`) before this rename.
 
-**Reading PDFs:** `pdf_url` is a plain external link — fetch it like any web resource. `drive_pdf_url`/`driveUrl` is a Google Drive `view` link — even once you have it, its content isn't a raw download; actual byte content requires Google's Drive API with an OAuth token this skill doesn't have. See `docs/spec.md` §7.27 and `SKILL.md`'s "Reading a publication's PDF(s)" section.
+**Reading PDFs:** `pdf_url` is a plain external link — fetch it like any web resource. `drive_pdf_url`/`driveUrl` is a Google Drive `view` link (an HTML viewer page); download the file itself with `refhub pdf download --vault <id> --item <id> --output <f>` or `GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content` (API 2.11.0+, your own copy only). See `docs/spec.md` §7.27 and `SKILL.md`'s "Reading a publication's PDF(s)" section.
