@@ -150,7 +150,7 @@ DELETE /inbox/:itemId            # hard delete regardless of status — no undo 
 
 Notes:
 - capture body by source: `{ source_type: "doi", source_ref: "<doi>" }` · `{ source_type: "bibtex", source_ref: "<bibtex string>" }` (bulk — one item per entry, response `data` is an array) · `{ source_type: "manual", parsed_fields: { title } }`
-- bibtex capture inserts entries one at a time with no idempotency key — a failure partway through leaves earlier entries already created; check `GET /inbox` before retrying the same content
+- bibtex capture saves each entry on its own: failed entries come back in a top-level `errors` array (`{ index, source_ref, error }`) next to the created items in `data`; retry only those entries, never the whole batch (no idempotency key)
 - `accept` response: `{ data: { vault_publication_id, publication_id } }`; atomically creates the publication, files it into the vault, attaches tags, marks the item accepted — but only attaches tags belonging to the target vault (or the caller's own personal tags); a tag from a different vault is silently dropped, not an error
 - always confirm the target `vault_id` with the user before calling accept, even when `suggested_vault_id` is set — treat it only as a candidate to present, never as a default to act on
 - `merge` only works when the item already has `duplicate_of_publication_id` set — otherwise `409 no_duplicate_target`
