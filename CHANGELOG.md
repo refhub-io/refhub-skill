@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.1] - 2026-12-05
+
+### Changed
+- Error tables in `SKILL.md` and `AGENTS.md`, for the API now running vault routes under the database's own access rules (refhub-io/.netlify#49):
+  - **`404 vault_not_found`** now also means a private or protected vault the key's owner has no access to (API 2.13.0+), which used to be `403 insufficient_vault_access`. Agents should ask the user rather than assume a mistyped id.
+  - **`403 insufficient_vault_access`** also covers a write the database refuses (API 2.14.0+).
+
 ## [1.5.0] - 2026-12-05
 
 ### Added

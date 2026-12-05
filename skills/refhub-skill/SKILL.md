@@ -424,9 +424,10 @@ Requires any valid API key (data route for vault-scoped; JWT for global).
 | `401` | `missing_api_key`, `invalid_api_key_format`, `expired_api_key`, `revoked_api_key` | Stop. Report clearly. Do not retry with the same key. Ask user to provide a valid key. |
 | `401` | `refhub_api_key_not_supported` | API key sent to a JWT-only route. Switch auth mode or stop. |
 | `403` | `missing_scope` | Key lacks required scope. Report which scope is needed. Do not attempt workaround. |
-| `403` | `insufficient_vault_access` | Key's permission on this vault is below what the operation needs (e.g. editor trying an owner-only operation like sections or `items update`'s section/featured fields). Report and stop; do not retry with the same key. |
+| `403` | `insufficient_vault_access` | Key's permission on this vault is below what the operation needs (e.g. a viewer writing, or an editor trying an owner-only operation like sections or `items update`'s section/featured fields). Since API 2.14.0 the database itself decides vault writes, and a change it refuses answers this too. Report and stop; do not retry with the same key. |
 | `403` | `vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
-| `404` | `vault_not_found`, `item_not_found`, `tag_not_found`, `relation_not_found`, `section_not_found`, `inbox_item_not_found` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
+| `404` | `vault_not_found` | The vault doesn't exist, **or it's private or protected and the key's owner has no access to it**. Since API 2.13.0 the API no longer confirms that a vault it won't show you exists; before, that case was `403 insufficient_vault_access`. Don't assume a typo: tell the user the vault either doesn't exist or isn't shared with them, and ask. Do not create a replacement silently. |
+| `404` | `item_not_found`, `tag_not_found`, `relation_not_found`, `section_not_found`, `inbox_item_not_found` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
 | `409` | (DOI import, duplicate relation) | Resource already exists. Surface the existing item id to the user. |
 | `409` | `vault_archived` | Target vault is archived; the attempted operation is `editor`/`owner`-level. Report and stop — do not retry, do not attempt a workaround. Reads are unaffected. |
 | `409` | `item_not_pending` | Inbox item was already accepted, rejected, or merged. Report the item's current state; do not retry the same action. |
