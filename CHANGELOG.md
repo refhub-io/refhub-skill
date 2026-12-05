@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.0] - 2026-12-05
+
+### Added
+- Downloading a Drive-hosted PDF (#9): `GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content` (API 2.11.0+, refhub-io/.netlify#67) and `refhub pdf download` (CLI 1.10.0, refhub-io/refhub-cli#31), in `SKILL.md`, `AGENTS.md`, `README.md`, `docs/spec.md` §7.27 and `docs/api-mapping.md`. When a publication has no `pdf_url` but has a `drive_pdf_url`, the skill now downloads and reads the file instead of only reporting the link. It's the caller's own copy only, and the skill never calls Google's Drive API itself. "Reading the byte content of a Drive-hosted PDF" is gone from "Not yet implemented"; reading another member's PDF in a shared vault takes its place.
+
 ## [1.4.1] - 2026-12-05
 
 ### Changed

@@ -258,6 +258,10 @@ POST   /vaults/:vaultId/items/:itemId/pdf/complete # complete resumable upload
 - CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>` (always uses the resumable flow internally)
 - Errors: `404 publication_not_found` · `503 drive_not_linked` · `502 drive_upload_failed`
 
+### PDF download
+
+`GET /vaults/:vaultId/items/:itemId/pdf/content` (API 2.11.0+, `vaults:read`) downloads it: the route redirects to a link valid for one minute, which streams the PDF (follow redirects, e.g. `curl -L`). It's the caller's **own** copy, the file in their Drive whose link is `drive_pdf_url`; another member's PDF in a shared vault isn't available. No Google token is ever handed out. CLI: `refhub pdf download --vault <vaultId> --item <itemId> --output <path.pdf>`. Errors: `404 pdf_not_found` (no PDF of yours for the item), `409 google_drive_not_linked`, `413 pdf_too_large` (over 20 MB; `details.drive_pdf_url` links to it), `410 download_link_expired` (request it again).
+
 ### Export and audit
 
 ```

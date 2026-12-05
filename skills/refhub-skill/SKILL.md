@@ -28,7 +28,7 @@ If the user declines (or doesn't respond, or the environment can't run `npm inst
 
 **Exit codes:** `0` success · `1` API error · `2` bad arguments · `3` auth error (missing/invalid key)
 
-**API-key agent workflows:** Use `refhub discover`, `refhub enrich`, and `refhub pdf upload` with the RefHub API key. Session JWT is only for account setup/admin routes such as key lifecycle, Google Drive link management, and global audit.
+**API-key agent workflows:** Use `refhub discover`, `refhub enrich`, `refhub pdf upload` and `refhub pdf download` with the RefHub API key. Session JWT is only for account setup/admin routes such as key lifecycle, Google Drive link management, and global audit.
 
 # RefHub Skill
 
@@ -312,7 +312,7 @@ POST   /vaults/:vaultId/items/:itemId/pdf/session  # create resumable Drive sess
 POST   /vaults/:vaultId/items/:itemId/pdf/complete # complete resumable upload
 ```
 
-CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>` (always uses the resumable flow internally — the CLI never sends raw bytes).
+CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>` (always uses the resumable flow internally — the CLI never sends raw bytes). `refhub pdf download --vault <vaultId> --item <itemId> --output <path.pdf> [--force]` gets it back (see "Reading a publication's PDF(s)").
 
 **Raw `application/pdf` request bodies are not accepted on `POST /vaults/:vaultId/items/:itemId/pdf`** — that route only accepts a JSON `{ "source_url": "..." }` body (the backend fetches the PDF itself, e.g. using institutional-access cookies). Any client already holding the PDF bytes locally — including agents building requests directly rather than through the CLI — must use `POST /vaults/:vaultId/items/:itemId/pdf/session`, `PUT` the bytes directly to the returned Google Drive `upload_url`, then `POST /vaults/:vaultId/items/:itemId/pdf/complete`, regardless of file size. A raw PDF body sent to `POST /vaults/:vaultId/items/:itemId/pdf` returns `410 raw_pdf_upload_removed`. The same applies to the publication-level route below — it has no raw-bytes variant either. Browser/session JWT routes remain under `/api/v1/google-drive/...`; Google Drive account setup/connect/disconnect remains a web UI/session-JWT flow.
 
@@ -325,11 +325,11 @@ A publication can have up to two independent PDF references — do not conflate 
 | Field | Frontend label | What it is | How to read it |
 |---|---|---|---|
 | `pdf_url` | `publisher_pdf` | A plain external link (e.g. publisher site, arXiv), stored as a normal text field on the item | Fetch it directly like any other URL. Access depends entirely on the publisher — may be paywalled, may not resolve to a PDF at all. No RefHub auth involved. |
-| `driveUrl` (upload response) / `drive_pdf_url` (read routes) | `drive_pdf` | The file RefHub uploaded to the user's linked Google Drive | Returned in the upload response as `driveUrl`, and readable back afterward as `drive_pdf_url` on item reads (see above). Getting the *link* does not mean you can fetch the file's *contents* — see below. |
+| `driveUrl` (upload response) / `drive_pdf_url` (read routes) | `drive_pdf` | The file RefHub uploaded to the user's linked Google Drive | Returned in the upload response as `driveUrl`, and readable back afterward as `drive_pdf_url` on item reads (see above). Download its contents with `GET .../items/:itemId/pdf/content` or `refhub pdf download` — see below. |
 
-Even when you do have a Drive URL, it is a Google Drive **view** link (`https://drive.google.com/file/d/<fileId>/view`), not a direct file download. Fetching that URL typically returns an HTML viewer page, not raw PDF bytes. Actual byte-level access requires Google's own Drive API (`GET https://www.googleapis.com/drive/v3/files/<fileId>?alt=media`) with a valid Google OAuth token scoped to that file — the RefHub API-key surface does not provide this to agents today. In practice: an API-key agent can get the Drive link for an uploaded PDF (both immediately and later, via a read route), but **cannot currently fetch that file's contents through the RefHub public API.**
+The Drive URL itself is a Google Drive **view** link (`https://drive.google.com/file/d/<fileId>/view`): fetching it returns an HTML viewer page, not the PDF. To get the file's contents, use the RefHub download route instead. `GET /vaults/:vaultId/items/:itemId/pdf/content` (API 2.11.0+, `vaults:read`) downloads it: the route redirects to a link valid for one minute, which streams the PDF (follow redirects, e.g. `curl -L`). It's the caller's **own** copy, the file in their Drive whose link is `drive_pdf_url`; another member's PDF in a shared vault isn't available. No Google token is ever handed out. CLI: `refhub pdf download --vault <vaultId> --item <itemId> --output <path.pdf>`. Errors: `404 pdf_not_found` (no PDF of yours for the item), `409 google_drive_not_linked`, `413 pdf_too_large` (over 20 MB; `details.drive_pdf_url` links to it), `410 download_link_expired` (request it again).
 
-Skill expectation: when asked to read, summarize, or extract from a publication's PDF, check `pdf_url` first and fetch it as a normal web resource. If no `pdf_url` is set and only a Drive upload exists, tell the user you have the Drive link (`drive_pdf_url`) but its contents cannot currently be fetched through the API — do not invent or guess a Drive `alt=media` request, since that requires credentials this skill does not have.
+Skill expectation: when asked to read, summarize, or extract from a publication's PDF, check `pdf_url` first and fetch it as a normal web resource. If no `pdf_url` is set but the item has a `drive_pdf_url`, download it (`refhub pdf download ... --output <tmp>.pdf`, or the route) and read the file. Never call Google's Drive API (`alt=media`) yourself: the skill has no Google credentials, and doesn't need them. If the download returns `pdf_not_found` for a shared-vault item, the PDF is in another member's Drive — say so rather than retrying. With an API older than 2.11.0 (`404 route_not_found`), only the link is available.
 
 ### Tags
 
@@ -470,7 +470,7 @@ The following have no API route and cannot be performed through this skill:
 - Webhooks or event subscriptions
 - Bulk relation import (create individually)
 - Any direct Supabase access as a fallback
-- Reading the byte content of a Drive-hosted PDF at all — even with the Drive URL in hand (readable via `drive_pdf_url`, see "Reading a publication's PDF(s)" above), it's a view link, not a download link; raw content requires Google's own Drive API with an OAuth token this skill does not have
+- Reading another member's Drive-hosted PDF in a shared vault (only your own copy downloads — see "Reading a publication's PDF(s)" above)
 
 If a user requests one of these, state clearly that the feature is not yet available in the public API and do not improvise an alternative.
 
