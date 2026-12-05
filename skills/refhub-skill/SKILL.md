@@ -219,7 +219,7 @@ A staging area for captured papers before they're filed into a vault. Unlike eve
    - `{ source_type: "bibtex", source_ref: "<bibtex string>" }` — bulk: creates one inbox item per BibTeX entry
    - `{ source_type: "manual", parsed_fields: { title: "<title>" } }`
 2. Response for `doi`/`manual` is a single item: `{ data: <inbox item> }`. Response for `bibtex` is an array: `{ data: [<inbox item>, ...] }` — do not assume `data` is always one shape across source types.
-3. BibTeX capture inserts entries one at a time server-side with no idempotency key. If one entry fails partway through, earlier entries in that request are already created — check `GET /inbox` before retrying the same content, rather than resubmitting the whole batch blind.
+3. BibTeX capture saves each entry on its own server-side: one that fails doesn't stop the others. Failed entries come back in a top-level `errors` array — `{ index, source_ref, error: { code, message } }`, `index` being the entry's position in the BibTeX — next to the created items in `data`; `errors` is omitted when every entry saved. There's no idempotency key, so retry only the entries listed in `errors`, never the whole batch. (Before API 2.10.0, the first failure ended the request with a 500 after earlier entries were created: if you get a 500 from a multi-entry capture, check `GET /inbox` before retrying.)
 4. CLI: `refhub inbox capture doi <doi>` / `refhub inbox capture bibtex (--bibtex <string> | --file <path>)` / `refhub inbox capture manual --title <title>`
 
 **List pending items** — `vaults:read`

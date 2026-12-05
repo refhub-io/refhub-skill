@@ -447,7 +447,7 @@ Body is one of:
 - `{ source_type: "bibtex", source_ref: "<bibtex string>" }` — bulk, one inbox item created per BibTeX entry
 - `{ source_type: "manual", parsed_fields: { title: "<title>" } }`
 
-Response shape depends on `source_type`: a single object for `doi`/`manual`, an array for `bibtex`. BibTeX capture inserts entries one at a time with no idempotency key — a failure partway through leaves earlier entries already created; check `GET /inbox` before retrying the same content.
+Response shape depends on `source_type`: a single object for `doi`/`manual`, an array for `bibtex`. BibTeX capture saves each entry on its own (API 2.10.0+): one that fails doesn't stop the others. The response is still `201` with the created items in `data`, plus a top-level `errors` array — `{ index, source_ref, error: { code, message } }` per failed entry, `index` being its position in the BibTeX — left out when every entry saved. Retry only the entries listed in `errors`, not the whole batch: there's no idempotency key, so resubmitting everything duplicates the ones already created. If no entry saves, the request fails as a single entry does.
 
 **List** — `GET /api/v1/inbox?page=&limit=`, requires `vaults:read`
 Returns only `pending` items, ordered by `sort_order` then `created_at`. Paginated: `limit` defaults to 50, max 200.

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.4.1] - 2026-12-05
+
+### Changed
+- BibTeX inbox capture: documented the API's per-entry saving (`.netlify` 2.10.0, refhub-io/.netlify#40) in `SKILL.md`, `AGENTS.md`, `docs/spec.md` and `docs/api-mapping.md`. An entry that fails no longer stops the others; failed entries come back in a top-level `errors` array (`index`, `source_ref`, `error`), and agents should retry only those, not the whole batch. The old advice (check `GET /inbox` after a 500 before retrying) stays for API versions before 2.10.0.
+
 ## [1.4.0] - 2026-09-13
 
 ### Added
