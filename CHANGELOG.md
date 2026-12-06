@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.2] - 2026-12-06
+
+### Fixed
+- The inbox sections in `SKILL.md`, `AGENTS.md`, `docs/spec.md` and `docs/api-mapping.md` said the routes and CLI commands were unreleased PRs (refhub-io/.netlify#41, refhub-io/refhub-cli#21), so agents double-checked a feature that works. Both shipped in September 2026: the API routes and `refhub-cli` 1.7.0.
+- `.codex-plugin/plugin.json` was still at 1.4.0. All three manifests are now 1.5.2.
+
 ## [1.5.1] - 2026-12-05
 
 ### Changed

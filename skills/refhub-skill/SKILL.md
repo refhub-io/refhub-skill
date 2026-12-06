@@ -211,7 +211,7 @@ Base URL: `https://refhub-api.netlify.app/api/v1`
 
 A staging area for captured papers before they're filed into a vault. Unlike every other resource in this skill, inbox items are account-scoped, not vault-scoped, until `accept` files one — there is no `vault_id` on a pending item unless a suggestion set one.
 
-**Availability:** the backend route family (`.netlify#41`) and the `refhub-cli` commands below (`refhub-cli#21`) are still open PRs as of this writing, not yet deployed/released. Verify `refhub inbox --help` actually lists these commands (or that `/inbox` doesn't 404) before relying on this section — if neither is available yet, fall back to whatever the user's environment actually supports and say so.
+**Availability:** live in the API since September 2026, and in `refhub-cli` 1.7.0+. An older CLI has no `inbox` command: suggest upgrading, or call the routes directly.
 
 **Capture** — `vaults:write`
 1. `POST /inbox` with one of:

@@ -136,7 +136,7 @@ Notes:
 
 Account-scoped, not vault-scoped, until `accept` files an item into one.
 
-**Availability:** the backend route family (`.netlify#41`) and the CLI commands below (`refhub-cli#21`) are still open PRs, not yet deployed/released as of this writing. Confirm `refhub inbox --help` actually lists these (or that `/inbox` doesn't 404) before relying on this section.
+**Availability:** live in the API since September 2026, and in `refhub-cli` 1.7.0+. An older CLI has no `inbox` command: suggest upgrading, or call the routes directly.
 
 ```
 GET    /inbox?page=&limit=       # list pending items, ordered by sort_order then created_at; limit defaults 50, max 200 (vaults:read)
