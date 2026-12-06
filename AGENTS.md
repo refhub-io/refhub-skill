@@ -279,9 +279,9 @@ GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 | `401 missing_api_key` / `invalid_api_key_format` / `expired` / `revoked` | Stop. Report clearly. Ask user for a valid key. Do not retry with same key. |
 | `401 refhub_api_key_not_supported` | API key sent to a JWT-only route. Switch auth mode or stop. |
 | `403 missing_scope` | Report which scope is needed. Do not attempt a workaround. |
-| `403 insufficient_vault_access` | Key's permission on this vault is below what the operation needs (e.g. editor trying an owner-only operation like sections or `items update`'s section/featured fields). Report and stop — do not retry with the same key. |
+| `403 insufficient_vault_access` | Key's permission on this vault is below what the operation needs (e.g. a viewer writing, or an editor trying an owner-only operation like sections or `items update`'s section/featured fields). Since API 2.14.0 the database decides vault writes, and a change it refuses answers this too. Report and stop — do not retry with the same key. |
 | `403 vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
-| `404 vault_not_found` | Vault doesn't exist or isn't visible to this key. Verify the id. |
+| `404 vault_not_found` | The vault doesn't exist, or it's private/protected and the key's owner has no access (API 2.13.0+; it used to be `403 insufficient_vault_access`). Don't assume a typo: tell the user it doesn't exist or isn't shared with them, and ask. |
 | `404` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
 | `409` | Already exists (DOI import, duplicate relation). Surface the existing resource id. |
 | `409 vault_archived` | Target vault is archived (`editor`/`owner`-level operation attempted). Report this and stop — do not retry, do not attempt a workaround. Reads are unaffected; only writes are rejected. |
