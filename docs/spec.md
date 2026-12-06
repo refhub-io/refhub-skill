@@ -439,7 +439,7 @@ Intent: capture a paper the moment it's found, without stopping to decide which 
 
 Account-scoped, not vault-scoped: an inbox item belongs to no vault until `accept` files one. Every route below except `accept` ignores vault restrictions on the key entirely, since there's no vault to check yet.
 
-Availability: the backend route family (`.netlify#41`) and the CLI commands referenced below (`refhub-cli#21`) are still open PRs as of this writing, not yet deployed/released — confirm they're actually reachable before relying on this section.
+Availability: live in the API since September 2026, and in `refhub-cli` 1.7.0+. An older CLI has no `inbox` command: suggest upgrading, or call the routes directly.
 
 **Capture** — `POST /api/v1/inbox`, requires `vaults:write`
 Body is one of:
@@ -556,7 +556,7 @@ These names are stable enough for the spec and can later be mapped onto CLI verb
 - relation CRUD
 - section CRUD (owner-only writes) and item section/featured curation (owner-only)
 - citation-based relationship-suggestion scanning (client-side orchestration, `cites` relations only — no dedicated route)
-- inbox capture and triage: `GET/POST /inbox`, `POST /inbox/:itemId/accept`, `/reject`, `/merge`, `/postpone`, `DELETE /inbox/:itemId` (account-scoped, API key) — **pending deployment**: backend route family is still on an open PR (`.netlify#41`), not yet live; documented here so the skill is ready the moment it ships, not because it's reachable today
+- inbox capture and triage: `GET/POST /inbox`, `POST /inbox/:itemId/accept`, `/reject`, `/merge`, `/postpone`, `DELETE /inbox/:itemId` (account-scoped, API key)
 - search, stats, and changes feed
 - JSON and BibTeX export
 - audit log read endpoints

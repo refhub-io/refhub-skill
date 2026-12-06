@@ -39,7 +39,7 @@ From `refhub-netlify` (`functions/api-v1.js` + `src/routes/`), the versioned API
 - `POST   /api/v1/vaults/:vaultId/items/upsert`             bulk upsert by DOI / title+year
 - `POST   /api/v1/vaults/:vaultId/items/import-preview`     dry-run upsert
 
-**Inbox** (account-scoped — no `:vaultId` until `accept` files an item into one; route family still on an open PR, `.netlify#41`, not yet deployed — verify availability before relying on it)
+**Inbox** (account-scoped — no `:vaultId` until `accept` files an item into one)
 - `GET    /api/v1/inbox?page=&limit=`                        paginated, `limit` default 50 max 200
 - `POST   /api/v1/inbox`                                    capture: `{ source_type: "doi"|"bibtex"|"manual", source_ref?, parsed_fields? }`
 - `POST   /api/v1/inbox/:itemId/accept`                     `{ vault_id, tag_ids? }`
