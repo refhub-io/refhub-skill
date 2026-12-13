@@ -259,7 +259,7 @@ Intent: enrich and create an item from a DOI in one step.
 
 Endpoint: `POST /api/v1/vaults/:vaultId/import/doi`
 
-Body: `{ doi, tag_ids?: [] }`. Calls Semantic Scholar internally. Returns the created item. Returns `409` if the DOI already exists in the vault.
+Body: `{ doi, tag_ids?: [] }`. Reads the DOI's metadata from CrossRef, then OpenAlex; `404 doi_not_found` when neither has it. Returns the created item. Doesn't check for duplicates: a DOI already in the vault is imported again as another copy.
 
 ### 7.14 Import from BibTeX
 
@@ -267,7 +267,7 @@ Intent: bulk-import from a BibTeX string.
 
 Endpoint: `POST /api/v1/vaults/:vaultId/import/bibtex`
 
-Body: `{ bibtex, tag_ids?: [] }`. Parses single or multi-entry BibTeX. Skips entries where `bibtex_key` already exists in the vault. Returns `{ created: [...], skipped: [...] }`.
+Body: `{ content, tag_ids?: [] }`; API 2.17.11 and later also accept `bibtex` in place of `content`. Parses single or multi-entry BibTeX. Doesn't check for duplicates: every entry is created, even one already in the vault. Returns `{ created: [...], errors: [{ title, error }], skipped_fields: [{ bibtex_key, title, fields }] }`: an entry that fails is listed in `errors` while the rest are created, and `skipped_fields` lists the BibTeX fields refhub can't store.
 
 ### 7.15 Import from URL
 
@@ -275,7 +275,9 @@ Intent: create an item from a webpage.
 
 Endpoint: `POST /api/v1/vaults/:vaultId/import/url`
 
-Body: `{ url, tag_ids?: [] }`. Fetches Open Graph / meta tags. Best-effort: creates with whatever metadata is available (at minimum `title` + `url`).
+Body: `{ url, title?, tag_ids?: [] }`. Doesn't fetch the page: creates a `misc` item with the `url`, titled `title` or the URL's host name.
+
+On all three, `tag_ids` tags every created item (API 2.17.11 and later; earlier versions ignore it). Each tag must belong to the vault: an unknown one is `400 invalid_tag_ids`, checked before anything is imported.
 
 ### 7.16 Tag CRUD
 
@@ -285,7 +287,7 @@ Endpoints: `GET/POST /api/v1/vaults/:vaultId/tags`, `PATCH/DELETE /api/v1/vaults
 
 - Create: `{ name, color?, parent_id? }`. Depth computed from parent chain automatically.
 - Update: any subset of `{ name, color, parent_id }`. Guards against circular parent references.
-- Delete: cascades `publication_tags`; child tags bubble up to deleted tag's parent. Returns `200 { data: { id } }`.
+- Delete: removes the tag from every item; its child tags become top-level (`parent_id` null). Returns `200 { data: { id } }`.
 
 ### 7.17 Attach/detach tags
 
@@ -301,7 +303,7 @@ Intent: make item relationships independently manageable.
 
 Endpoints: `GET/POST /api/v1/vaults/:vaultId/relations`, `PATCH/DELETE /api/v1/vaults/:vaultId/relations/:relationId`
 
-List supports `?type=` query param only. Create is not idempotent — submitting a duplicate pair will error; check before creating. Only `relation_type` is mutable after creation. Delete returns `200 { data: { id } }`.
+List supports `?type=` query param only. Create is not idempotent — a duplicate pair currently fails with `500 internal_error`; list relations and skip existing pairs. Only `relation_type` is mutable after creation. Delete returns `200 { data: { id } }`.
 
 ### 7.19 Search and filter items
 
@@ -317,7 +319,7 @@ Intent: quick summary for an agent planning how to work with a vault.
 
 Endpoint: `GET /api/v1/vaults/:vaultId/stats`
 
-Returns `{ item_count, tag_count, relation_count, last_updated }`.
+Returns `{ vault_id, item_count, tag_count, relation_count }`.
 
 ### 7.21 Incremental sync (changes feed)
 
@@ -481,7 +483,6 @@ Categories:
 - `permission_error` — missing scope, vault access denied, write access denied, wrong vault permission level
 - `input_error` — invalid JSON, invalid item payload, invalid tag IDs, unsupported export format, unknown relation type
 - `not_found` — vault not found, item not found, tag not found, relation not found, route not found
-- `service_error` — internal backend error, rollback failure, transient upstream issue
 
 Every surfaced error should keep:
 
@@ -562,7 +563,7 @@ These names are stable enough for the spec and can later be mapped onto CLI verb
 - audit log read endpoints
 - Semantic Scholar: `POST /semantic-scholar/doi-metadata`, `/lookup`, `/search`, `/recommendations`, `/related`, `/references`, `/citations`, `/cited-by` (API key)
 - PDF upload to Google Drive: `POST /vaults/:vaultId/items/:itemId/pdf`, `/pdf/session`, and `/pdf/complete` (API key)
-- Publication-level PDF upload (no vault, for library-only papers): `POST /publications/:publicationId/pdf/session` and `/complete` — also API key (`vaults:write`), not JWT-only
+- Publication-level PDF upload (no vault, for library-only papers): `POST /publications/:publicationId/pdf/session` and `/complete` — session JWT only; an API key gets `401 refhub_api_key_not_supported`
 
 ### Deferred
 
@@ -596,6 +597,6 @@ Normal agent runtime is API-key-only:
 - Item PDF upload requires `vaults:write` and a Google Drive account already linked in the RefHub web UI. CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>`.
 - All API-key item PDF uploads use the resumable flow: `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/session`, direct `PUT` of the PDF bytes to the returned Google Drive `upload_url`, then `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/complete` — at any file size. `POST /api/v1/vaults/:vaultId/items/:itemId/pdf` itself only accepts a JSON `{ source_url }` body now; raw `application/pdf` bytes there return `410 raw_pdf_upload_removed`.
 - Browser/session JWT item PDF routes live under `/api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf`, `/session`, and `/complete`. API-key agents must not call those `/google-drive/...` routes.
-- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, same resumable-only flow, no raw-bytes variant) also just requires `vaults:write` via API key — not a JWT-only route, despite living outside `/vaults/*`. No CLI command wraps it yet.
+- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, for a library paper outside any vault) is a **session-JWT route** (every `/publications/*` path is): an API key gets `401 refhub_api_key_not_supported`. API-key agents upload through the item route instead.
 - Google Drive connect/disconnect, API-key lifecycle, and global audit remain session-JWT/browser account-management flows.
 - Search/list accepts canonical `per_page` and `tag`; backend also accepts compatibility aliases `limit` and `tag_id`. DOI filtering is supported.

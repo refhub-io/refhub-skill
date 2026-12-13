@@ -12,7 +12,7 @@ From `refhub-netlify` (`functions/api-v1.js` + `src/routes/`), the versioned API
 - `DELETE /api/v1/keys/:keyId`
 - `GET    /api/v1/audit`                                    all audit logs for key owner
 - `POST   /api/v1/recommendations|references|citations|lookup|doi-metadata|search` legacy frontend Semantic Scholar routes (JWT-only; agents use `/semantic-scholar/*`)
-- `GET/POST/DELETE /api/v1/google-drive`                   Drive link management (JWT-only)
+- `GET/DELETE /api/v1/google-drive`, `POST /api/v1/google-drive/connect|folder`   Drive link management (JWT-only)
 - `POST   /api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf` browser/session item PDF upload — JSON `source_url` only, no raw bytes (JWT-only)
 - `POST   /api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf/session|complete` browser/session resumable item PDF upload (JWT-only)
 
@@ -88,7 +88,7 @@ From `refhub-netlify` (`functions/api-v1.js` + `src/routes/`), the versioned API
 - `POST   /api/v1/vaults/:vaultId/items/:itemId/pdf`
 - `POST   /api/v1/vaults/:vaultId/items/:itemId/pdf/session`
 - `POST   /api/v1/vaults/:vaultId/items/:itemId/pdf/complete`
-- `POST   /api/v1/publications/:publicationId/pdf/session|complete` — publication-level (no vault), same resumable-only flow, requires `vaults:write` via API key like the routes above; not JWT-only despite living outside `/vaults/*`. No CLI command wraps it yet.
+- `POST   /api/v1/publications/:publicationId/pdf/session|complete` — publication-level (no vault), same resumable-only flow. Session JWT only: an API key gets `401 refhub_api_key_not_supported`.
 
 The CLI always uses the API-key `/session` + `/complete` routes, at any file size — there is no raw-bytes upload path. `POST /api/v1/vaults/:vaultId/items/:itemId/pdf` itself only accepts a JSON `{ source_url }` body (server-side fetch); a raw PDF body there returns `410 raw_pdf_upload_removed`. The returned `upload_url` is a Google Drive resumable URL; clients upload bytes directly to Drive before completing the item asset through the API-key route. Browser/session resumable uploads stay under `/google-drive/...`.
 
@@ -201,7 +201,7 @@ Current scopes:
 | `import.doi` / `bibtex` / `url` | `vaults:write` |
 | `vaults.stats` / `changes` / `search` | `vaults:read` |
 | `vaults.export` | `vaults:export` |
-| `audit.list` (vault-scoped) | any valid API key |
+| `audit.list` (vault-scoped) | the vault owner's API key, any scope |
 | `audit.list` (global) | JWT (management) |
 | `enrichment.doiMetadata` | `vaults:read` |
 | `enrichment.enrichVault` / `enrichment.enrichItem` | `vaults:read` + `vaults:write` |
@@ -221,7 +221,7 @@ Current scopes:
 - Valid share roles are `viewer` and `editor` only — `owner` cannot be set via the API.
 - Share creation requires `email`; `user_id` is not accepted by the current implementation.
 - All delete operations return `200 { data: { id } }` — not `204 No Content`.
-- Relation creation is not idempotent — submitting a duplicate pair will produce an error; check before creating.
+- Relation creation is not idempotent — a duplicate pair currently fails with `500 internal_error`; list relations and skip existing pairs.
 - Relations list only supports `?type=` filter — `source_id` and `target_id` filters are not implemented.
 - Relationship-suggestion scanning only ever creates `relation_type: "cites"` — citation-graph data alone gives no basis for `extends`/`contradicts`/etc.
 - Section and item-featured writes require vault **owner** permission, not just editor — this is stricter than every other `vaults:write`/`vaults:admin` operation on the same endpoints, which check editor or owner respectively. `PATCH /vaults/:vaultId/items/:itemId` specifically runs a second, owner-level access check only when the body includes `section_id`/`section_position`/`featured`/`featured_note`.
@@ -235,7 +235,7 @@ Current scopes:
 - Agent Semantic Scholar routes live under `/semantic-scholar/*` and accept API keys with `vaults:read`; legacy root routes remain JWT-only for frontend compatibility.
 - Semantic Scholar rate limit: 1 request per second. The enrichment workflow must sleep between calls when processing multiple items.
 - Item PDF upload requires `vaults:write` and Google Drive linked to the account through the web UI. Uploading bytes always uses the resumable flow — API-key `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/session`, direct Drive `PUT` to the returned `upload_url`, then `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/complete` — at any file size; there is no raw-bytes upload path. `POST /api/v1/vaults/:vaultId/items/:itemId/pdf` itself only accepts a JSON `{ source_url }` body (server-side fetch); a raw PDF body there returns `410 raw_pdf_upload_removed`. Returns `503 drive_not_linked` if Drive has not been connected.
-- Google Drive link management (`GET/POST/DELETE /google-drive`) is a separate JWT management workflow outside the normal agent-facing skill surface.
+- Google Drive link management (`GET/DELETE /google-drive`, `POST /google-drive/connect|folder`) is a separate JWT management workflow outside the normal agent-facing skill surface.
 - Browser/session JWT item PDF routes are under `/api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf`, `/session`, and `/complete`; API-key agents must not call those `/google-drive/...` routes.
 - Google Drive resumable session creation forwards only validated browser `Origin` values. Defaults include `https://refhub.io`, `http://localhost:3000`, `http://localhost:5173`, and `http://localhost:8081`; explicit `REFHUB_API_ALLOWED_ORIGINS` overrides must include the active frontend/dev origin.
 - The Drive-hosted PDF's URL is readable back after upload as `drive_pdf_url` on item reads, and its contents download with `GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content` (API 2.11.0+, `vaults:read`; redirects to a one-minute streaming link; your own copy only) or `refhub pdf download` — see `docs/spec.md` §7.27 for the full read/access contract for both `pdf_url` (publisher PDF) and the Drive-hosted copy.
@@ -257,7 +257,7 @@ Normal agent runtime is API-key-only:
 - Item PDF upload requires `vaults:write` and a Google Drive account already linked in the RefHub web UI. CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>`.
 - All API-key item PDF uploads use the resumable flow: `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/session`, direct `PUT` of the PDF bytes to the returned Google Drive `upload_url`, then `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/complete` — at any file size. `POST /api/v1/vaults/:vaultId/items/:itemId/pdf` itself only accepts a JSON `{ source_url }` body now; raw `application/pdf` bytes there return `410 raw_pdf_upload_removed`.
 - Browser/session JWT item PDF routes live under `/api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf`, `/session`, and `/complete`. API-key agents must not call those `/google-drive/...` routes.
-- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, same resumable-only flow, no raw-bytes variant) also just requires `vaults:write` via API key — not a JWT-only route. No CLI command wraps it yet.
+- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, for a library paper outside any vault) is a **session-JWT route** (every `/publications/*` path is): an API key gets `401 refhub_api_key_not_supported`. API-key agents upload through the item route instead.
 - Google Drive connect/disconnect, API-key lifecycle, and global audit remain session-JWT/browser account-management flows.
 - `publication_pdf_assets` canonical-row delete/insert behavior is an internal frontend/schema detail; do not depend on PostgREST upsert semantics for that table from agents.
 - Search/list accepts canonical `per_page` and `tag`; backend also accepts compatibility aliases `limit` and `tag_id`. DOI filtering is supported.

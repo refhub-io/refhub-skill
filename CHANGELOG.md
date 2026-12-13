@@ -6,6 +6,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.3] - 2026-12-13
+
+### Fixed
+- **The import docs** in `SKILL.md`, `AGENTS.md` and `docs/spec.md` described an API that doesn't exist; checked against the API's code and a local run:
+  - BibTeX's field is `content`, not `bibtex` (an agent following the skill got `400 invalid_body`). API 2.17.11 (refhub-io/.netlify#91) also accepts `bibtex`.
+  - BibTeX import returns `{ created, errors, skipped_fields }`, not `{ created, skipped }`.
+  - No import checks for duplicates: there's no `409` for a DOI already in the vault, and BibTeX doesn't skip existing `bibtex_key`s. Importing a paper twice creates two copies, so the skill now says to search the vault first (`?doi=`, an exact match).
+  - DOI import reads CrossRef, then OpenAlex, not Semantic Scholar, and doesn't need `SEMANTIC_SCHOLAR_API_KEY`.
+  - URL import doesn't fetch the page (no Open Graph scrape): it titles the item `title`, or the URL's host name.
+  - `tag_ids` on import is applied from API 2.17.11; earlier versions ignored it.
+- **The rest of the skill, audited against the API** (route table, handlers, schema, and a local run). In `SKILL.md` (Claude Code, Codex, Gemini CLI), `AGENTS.md` (Cursor, Windsurf, pi and other harnesses), the README and `docs/`:
+  - Publication-level PDF upload (`/publications/:id/pdf/session|complete`) is session-JWT only; the skill said API keys work, and they get `401 refhub_api_key_not_supported`.
+  - The enrichment and discovery steps in `SKILL.md` used the unprefixed `/doi-metadata`, `/recommendations`, `/references`, `/citations`, which are session-JWT routes (`401` for an API key); they now say `/semantic-scholar/...`.
+  - Semantic Scholar's rate limit is one bucket shared by every user of the server's key, not "per-user, 1 req/s".
+  - A vault read returns `{ vault, permission, publications, tags, publication_tags, publication_relations }`, not items/relations.
+  - Search's `q` matches title and abstract, not authors; `author` and `doi` are exact matches.
+  - Stats returns `{ vault_id, item_count, tag_count, relation_count }` (no `last_updated`).
+  - Deleting a tag makes its children top-level; they don't move to its parent.
+  - Vault audit needs the vault owner's key; an editor's or viewer's gets `403`.
+  - A duplicate relation currently answers `500 internal_error`, not `409`; there's no `409` for imports either, and no `service_error` code.
+  - `api-mapping.md` listed a `POST /google-drive` that doesn't exist (`/connect` and `/folder` do).
+  - The CLI's `--authors` splits on `;` (commas only without one); `--author` per author is unambiguous.
+- All three manifests are 1.5.3.
+
 ## [1.5.2] - 2026-12-06
 
 ### Fixed

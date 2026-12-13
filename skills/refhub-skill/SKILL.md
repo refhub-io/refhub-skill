@@ -94,7 +94,7 @@ Keys may also be **vault-restricted** — they can only operate on the vault IDs
 Authorization: Bearer <supabase-session-jwt>
 ```
 
-Required for: key management (`/keys`), Google Drive link-management routes, and global audit (`GET /audit`). API-key agents should use `/semantic-scholar/*` and `/vaults/:vaultId/items/:itemId/pdf*`. Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`) is API-key compatible too — it just requires `vaults:write`, same as the item-scoped route — despite living outside `/vaults/*`.
+Required for: key management (`/keys`), Google Drive link-management routes, and global audit (`GET /audit`). API-key agents should use `/semantic-scholar/*` and `/vaults/:vaultId/items/:itemId/pdf*`. Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, for a library paper outside any vault) is a **session-JWT route** (every `/publications/*` path is): an API key gets `401 refhub_api_key_not_supported`. API-key agents upload through the item route instead.
 
 Session JWTs come from the user's active Supabase session. Prefer API-key routes for normal agent work; ask the user to use the web app for setup/admin flows.
 
@@ -123,7 +123,7 @@ Base URL: `https://refhub-api.netlify.app/api/v1`
 **Read one vault** — `vaults:read`
 1. Confirm `vault_id` is known (list first if not)
 2. `GET /vaults/:vaultId`
-3. Response includes vault metadata, all items, tags, publication_tags, and relations
+3. Response `data` is `{ vault, permission, publications, tags, publication_tags, publication_relations }`: the items are in `publications`, their relations in `publication_relations`
 4. Each item has an `id` (the `vault_publications` row id used for relations/tags) and an `original_publication_id` (the canonical cross-vault publication id). Use `id` when creating relations or attaching tags.
 
 **Create vault** — `vaults:admin`
@@ -172,11 +172,11 @@ Base URL: `https://refhub-api.netlify.app/api/v1`
 1. Confirm vault access and that `tag_ids` (if any) already exist in the vault
 2. `POST /vaults/:vaultId/items` with `{ items: [{ title, authors?, year?, doi?, url?, pdf_url?, notes?, reading_state?, important?, tag_ids?, ... }] }`. The full bibtex-oriented field set is accepted (`journal`, `volume`, `issue`, `pages`, `abstract`, `publication_type`, `booktitle`, `chapter`, `edition`, `editor`, `howpublished`, `institution`, `number`, `organization`, `publisher`, `school`, `series`, `type`, `eid`, `isbn`, `issn`, `keywords`), matching the frontend's publication dialog fields one-for-one. `reading_state` (`unread`/`skimmed`/`read`, defaults to `unread`) and `important` (boolean, defaults to `false`) are, like `notes`, vault-local per item and never propagate to sibling copies of the same paper in other vaults.
 3. Each item must include `title`; `tag_ids` must reference existing vault tags
-4. `authors` is a **string array** (e.g. `["Smith J", "Doe A"]`), not a plain string. The CLI `--authors` flag accepts comma-separated input and converts automatically.
+4. `authors` is a **string array** (e.g. `["Smith J", "Doe A"]`), not a plain string. The CLI's `--authors` splits on `;` (`"Smith, John; Doe, Jane"`), or on commas when there's no `;`, with a warning; `--author` once per author is the unambiguous form.
 5. `url` is the publication's own link; `pdf_url` is the frontend's `publisher_pdf` field (a link to a publisher-hosted PDF) — distinct from the Google Drive-hosted copy, see PDF upload below.
 6. `notes` is a free-text field on the item (agent-facing annotations, not a separate resource) — pass it straight through as a string
 7. On partial failure the backend attempts rollback; treat `bulk_insert_partial_failure` as a high-severity error requiring manual review
-8. CLI: `refhub items add --vault <id> --title <t> [--authors "Smith J,Doe A"] [--year <n>] [--doi <doi>] [--url <url>] [--pdf-url <url>] [--tags <id,id>] [--notes <text>]`
+8. CLI: `refhub items add --vault <id> --title <t> [--authors "Smith, John; Doe, Jane" | --author "Smith, John" --author "Doe, Jane"] [--year <n>] [--doi <doi>] [--url <url>] [--pdf-url <url>] [--tags <id,id>] [--notes <text>]`
 
 **Update item** — `vaults:write` + editor
 1. `PATCH /vaults/:vaultId/items/:itemId` with any publication fields (same set as add, above), including `notes`
@@ -264,17 +264,19 @@ A staging area for captured papers before they're filed into a vault. Unlike eve
 
 **From DOI** — `vaults:write` + editor
 1. `POST /vaults/:vaultId/import/doi` with `{ doi, tag_ids?: [] }`
-2. Backend calls Semantic Scholar internally — fails if `SEMANTIC_SCHOLAR_API_KEY` is not configured server-side
-3. Returns `409` if the DOI already exists in the vault; surface the existing item id
+2. The backend reads the DOI's metadata from CrossRef, then OpenAlex; `404 doi_not_found` when neither has it
+3. Returns the created item
 
 **From BibTeX** — `vaults:write` + editor
-1. `POST /vaults/:vaultId/import/bibtex` with `{ bibtex, tag_ids?: [] }`
+1. `POST /vaults/:vaultId/import/bibtex` with `{ content, tag_ids?: [] }` (the field is `content`; API 2.17.11+ also accepts `bibtex`)
 2. Accepts single or multi-entry BibTeX strings
-3. Skips entries where `bibtex_key` already exists; returns `{ created: [...], skipped: [...] }`
+3. Returns `{ created, errors, skipped_fields }`: report `errors` (entries that failed while the rest were created) and `skipped_fields` (BibTeX fields refhub can't store) to the user
 
 **From URL** — `vaults:write` + editor
-1. `POST /vaults/:vaultId/import/url` with `{ url, tag_ids?: [] }`
-2. Best-effort Open Graph scrape; creates the item with whatever metadata is available
+1. `POST /vaults/:vaultId/import/url` with `{ url, title?, tag_ids?: [] }`
+2. Doesn't fetch the page: creates a `misc` item titled `title`, or the URL's host name, so pass `title` when you know it
+
+**All imports:** none checks for duplicates, so importing a paper already in the vault creates a second copy. When the user may already have it, search the vault first: `GET /vaults/:vaultId/search?doi=<doi>` for a DOI (bare, lowercase: it's an exact match, and `q=` doesn't search DOIs), or `?q=<title words>`. `tag_ids` tags every created item (API 2.17.11+; earlier versions ignore it); each tag must belong to the vault, or nothing is imported (`400 invalid_tag_ids`).
 
 ---
 
@@ -284,20 +286,20 @@ These routes are available to API-key agents under `/semantic-scholar/*` and req
 
 **Enrich a publication with a DOI** — API key
 1. Identify items in a vault that have a DOI but are missing fields (abstract, authors, year, venue)
-2. `POST /doi-metadata` with `{ doi: "10.xxxx/xxxxx" }`
-3. Response `data` contains `{ title, authors, year, journal, doi, url, abstract, type }` — `null` if the DOI is not found in Semantic Scholar
+2. `POST /semantic-scholar/doi-metadata` with `{ doi: "10.xxxx/xxxxx" }` (the unprefixed `/doi-metadata` is a session-JWT route: an API key gets `401`)
+3. Response `data` contains `{ title, authors, year, journal, doi, url, abstract, type }` — `null` when the DOI isn't found (OpenAlex is tried first when the server has it, then Semantic Scholar)
 4. For each field that is missing on the vault item and present in the response, patch it: `PATCH /vaults/:vaultId/items/:itemId` (API key, `vaults:write`)
 5. Skip items where `doi-metadata` returns `null` — Semantic Scholar does not have every paper
 
 **Bulk enrichment workflow**
 1. `GET /vaults/:vaultId` (API key) — collect all items with a DOI and missing fields
-2. For each DOI, `POST /semantic-scholar/doi-metadata` (API key) — respect the per-user rate limit (1 req/s); back off on `429`
+2. For each DOI, `POST /semantic-scholar/doi-metadata` (API key) — the server's Semantic Scholar key has one rate limit shared by every user (a user's own saved key skips it), so go one request at a time and on `429 rate_limit_exceeded` wait `retry_after_seconds`
 3. Patch only the fields that were blank — do not overwrite values the user has already set
 4. Report a summary: how many items enriched, how many DOIs not found
 
 **Paper lookup by DOI or title** — API key
 1. `POST /semantic-scholar/lookup` with `{ doi }` or `{ title }` — returns a Semantic Scholar `paper_id`
-2. Use the `paper_id` with `POST /recommendations`, `/references`, or `/citations` to discover related work
+2. Use the `paper_id` with `POST /semantic-scholar/recommendations`, `/semantic-scholar/references` or `/semantic-scholar/citations` to discover related work (the unprefixed routes are session-JWT only)
 3. `POST /semantic-scholar/recommendations` / `/semantic-scholar/references` / `/semantic-scholar/citations` with `{ paper_id, limit? }` (1–25) — returns normalized paper records
 
 ---
@@ -338,7 +340,7 @@ All tag writes require `vaults:write` + editor. Reads require `vaults:read`.
 1. List: `GET /vaults/:vaultId/tags`
 2. Create: `POST /vaults/:vaultId/tags` with `{ name, color?, parent_id? }`
 3. Update: `PATCH /vaults/:vaultId/tags/:tagId` with `{ name?, color?, parent_id? }`
-4. Delete: `DELETE /vaults/:vaultId/tags/:tagId` → `200 { data: { id } }`; cascades publication_tags; child tags bubble up to deleted tag's parent
+4. Delete: `DELETE /vaults/:vaultId/tags/:tagId` → `200 { data: { id } }`; removes the tag from every item; its child tags become top-level (`parent_id` null), they don't move to the deleted tag's parent
 5. Attach: `POST /vaults/:vaultId/tags/attach` with `{ item_id, tag_ids: [] }` — idempotent
 6. Detach: `POST /vaults/:vaultId/tags/detach` with `{ item_id, tag_ids: [] }` — silently ignores unattached ids
 
@@ -363,7 +365,7 @@ Curated sections group a vault's items for display on its public Codex page. Lis
 All relation writes require `vaults:write` + editor. Reads require `vaults:read`.
 
 1. List: `GET /vaults/:vaultId/relations?type=` — only `type` filter is supported
-2. Create: `POST /vaults/:vaultId/relations` with `{ publication_id, related_publication_id, relation_type? }` — both items must belong to the vault; duplicate pair will error
+2. Create: `POST /vaults/:vaultId/relations` with `{ publication_id, related_publication_id, relation_type? }` (`relation_type` defaults to `related`) — both items must belong to the vault. A pair that already has that relation currently fails with `500 internal_error`, not a 409: list relations first and skip existing pairs
    - **`publication_id` and `related_publication_id` are the item's `id` field** as returned by the items endpoints (the `vault_publications` row id). They are NOT the canonical `original_publication_id`. Using the wrong id returns `400 invalid_body`.
 3. Update: `PATCH /vaults/:vaultId/relations/:relationId` with `{ relation_type }` — only the type is mutable
 4. Delete: `DELETE /vaults/:vaultId/relations/:relationId` → `200 { data: { id } }`
@@ -386,10 +388,11 @@ All require `vaults:read` + viewer.
 
 **Search items:** `GET /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=`
 - `per_page` default 25, max 100
-- `q` is case-insensitive substring match across title, abstract, authors
+- `q` is a case-insensitive substring match on title and abstract (not authors or DOI)
+- `author` matches one author's full name exactly, as stored (`author=Jane Doe`, not `Doe`); `doi` matches the stored DOI exactly
 
 **Stats:** `GET /vaults/:vaultId/stats`
-- Returns `{ item_count, tag_count, relation_count, last_updated }`
+- Returns `{ vault_id, item_count, tag_count, relation_count }`
 
 **Incremental sync:** `GET /vaults/:vaultId/changes?since=<ISO timestamp>`
 - Returns all items where `updated_at > since`
@@ -409,7 +412,7 @@ Returns attachment-style serialized content. Preserve the raw payload; do not re
 
 ### Audit
 
-Requires any valid API key (data route for vault-scoped; JWT for global).
+Vault-scoped: an API key whose user **owns** the vault (any scope); an editor or viewer gets `403 insufficient_vault_access`. Global: session JWT only.
 
 - Vault-scoped: `GET /vaults/:vaultId/audit?since=&until=&per_page=&page=`
 - Global (JWT only): `GET /audit?since=&until=&per_page=&page=`
@@ -428,7 +431,6 @@ Requires any valid API key (data route for vault-scoped; JWT for global).
 | `403` | `vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404` | `vault_not_found` | The vault doesn't exist, **or it's private or protected and the key's owner has no access to it**. Since API 2.13.0 the API no longer confirms that a vault it won't show you exists; before, that case was `403 insufficient_vault_access`. Don't assume a typo: tell the user the vault either doesn't exist or isn't shared with them, and ask. Do not create a replacement silently. |
 | `404` | `item_not_found`, `tag_not_found`, `relation_not_found`, `section_not_found`, `inbox_item_not_found` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
-| `409` | (DOI import, duplicate relation) | Resource already exists. Surface the existing item id to the user. |
 | `409` | `vault_archived` | Target vault is archived; the attempted operation is `editor`/`owner`-level. Report and stop — do not retry, do not attempt a workaround. Reads are unaffected. |
 | `409` | `item_not_pending` | Inbox item was already accepted, rejected, or merged. Report the item's current state; do not retry the same action. |
 | `409` | `no_duplicate_target` | Tried to `merge` an inbox item with no detected duplicate (`duplicate_of_publication_id` unset). Use `accept` instead, or ask the user which publication it duplicates. |
@@ -436,7 +438,7 @@ Requires any valid API key (data route for vault-scoped; JWT for global).
 | `413` | `request_too_large` | Payload too large. Split batch requests. |
 | `429` | `rate_limit_exceeded` | Back off. Use `retry_after_seconds` from the response. |
 | `500` | `bulk_insert_partial_failure`, `bulk_insert_failed` | Partial write may have occurred. Do not retry without `idempotency_key`. Alert user for manual review if partial failure. |
-| `5xx` | `internal_error`, `service_error` | Transient. Retry once with backoff. If it persists, report and stop. |
+| `5xx` | `internal_error` | Transient. Retry once with backoff. If it persists, report and stop. |
 
 Every error response includes `error.code`, `error.message`, and `meta.request_id`. Always surface `request_id` when reporting failures.
 
@@ -489,6 +491,6 @@ Normal agent runtime is API-key-only:
 
 - Semantic Scholar: `POST /api/v1/semantic-scholar/lookup`, `/doi-metadata`, `/search`, `/recommendations`, `/related`, `/references`, `/citations`, `/cited-by`; all require `vaults:read`. CLI: `refhub discover ...`, `refhub enrich --vault <id> [--item <id>] [--dry-run]`, and `refhub relations scan --vault <id> [--item <id>] [--dry-run] [--limit <n>]` — the latter two are pure client-side orchestration on these routes, no dedicated backend route of their own.
 - Item PDF upload requires `vaults:write` and a Google Drive account already linked in the RefHub web UI. Uploading bytes always uses the resumable flow — API-key `POST /vaults/:vaultId/items/:itemId/pdf/session`, direct Drive `PUT` to `upload_url`, then `POST /vaults/:vaultId/items/:itemId/pdf/complete` — at any file size; there is no raw-bytes upload path. CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>`.
-- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, same resumable-only flow, no raw-bytes variant) also just requires `vaults:write` via API key — not a JWT-only route, despite living outside `/vaults/*`. No CLI command wraps it yet.
+- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, for a library paper outside any vault) is a **session-JWT route** (every `/publications/*` path is): an API key gets `401 refhub_api_key_not_supported`. API-key agents upload through the item route instead.
 - Google Drive connect/disconnect, API-key lifecycle, and global audit remain session-JWT/browser account-management flows.
 - Search/list accepts canonical `per_page` and `tag`; backend also accepts compatibility aliases `limit` and `tag_id`. DOI filtering is supported.
