@@ -303,7 +303,7 @@ Intent: make item relationships independently manageable.
 
 Endpoints: `GET/POST /api/v1/vaults/:vaultId/relations`, `PATCH/DELETE /api/v1/vaults/:vaultId/relations/:relationId`
 
-List supports `?type=` query param only. Create is not idempotent — a duplicate pair currently fails with `500 internal_error`; list relations and skip existing pairs. Only `relation_type` is mutable after creation. Delete returns `200 { data: { id } }`.
+List supports `?type=` query param only. Create: two items have at most one relation in each direction, whatever its type; creating another answers `409 relation_exists` with the existing `relation_id` and `relation_type` in `error.details` (from API 2.17.12; before that, `500 internal_error`). Change the type with `PATCH` instead. The reverse direction is a separate pair. Only `relation_type` is mutable after creation. Delete returns `200 { data: { id } }`.
 
 ### 7.19 Search and filter items
 

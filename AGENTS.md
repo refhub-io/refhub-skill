@@ -207,7 +207,7 @@ DELETE /vaults/:vaultId/sections/:sectionId    # delete (vaults:admin + owner)
 
 ```
 GET    /vaults/:vaultId/relations?type=     # list; only type filter supported (vaults:read)
-POST   /vaults/:vaultId/relations           # create — not idempotent, check before creating (vaults:write)
+POST   /vaults/:vaultId/relations           # create; one per direction per pair: a second → 409 relation_exists (vaults:write)
 PATCH  /vaults/:vaultId/relations/:id       # update relation_type only (vaults:write)
 DELETE /vaults/:vaultId/relations/:id       # delete (vaults:write)
 ```
@@ -286,6 +286,7 @@ GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 | `403 vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404 vault_not_found` | The vault doesn't exist, or it's private/protected and the key's owner has no access (API 2.13.0+; it used to be `403 insufficient_vault_access`). Don't assume a typo: tell the user it doesn't exist or isn't shared with them, and ask. |
 | `404` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
+| `409 relation_exists` | The items already have a relation in this direction (any type). `error.details.relation_id` is it: report it, or `PATCH` its type. Don't retry the create. |
 | `409 vault_archived` | Target vault is archived (`editor`/`owner`-level operation attempted). Report this and stop — do not retry, do not attempt a workaround. Reads are unaffected; only writes are rejected. |
 | `409 item_not_pending` | Inbox item was already accepted, rejected, or merged. Report its current state; do not retry the same action. |
 | `409 no_duplicate_target` | Tried to `merge` an inbox item with no detected duplicate. Use `accept` instead, or ask the user which publication it duplicates. |

@@ -221,7 +221,7 @@ Current scopes:
 - Valid share roles are `viewer` and `editor` only — `owner` cannot be set via the API.
 - Share creation requires `email`; `user_id` is not accepted by the current implementation.
 - All delete operations return `200 { data: { id } }` — not `204 No Content`.
-- Relation creation is not idempotent — a duplicate pair currently fails with `500 internal_error`; list relations and skip existing pairs.
+- Relation creation: two items have at most one relation in each direction, whatever its type; creating another answers `409 relation_exists` with the existing `relation_id` and `relation_type` in `error.details` (from API 2.17.12; before that, `500 internal_error`). Change the type with `PATCH` instead. The reverse direction is a separate pair.
 - Relations list only supports `?type=` filter — `source_id` and `target_id` filters are not implemented.
 - Relationship-suggestion scanning only ever creates `relation_type: "cites"` — citation-graph data alone gives no basis for `extends`/`contradicts`/etc.
 - Section and item-featured writes require vault **owner** permission, not just editor — this is stricter than every other `vaults:write`/`vaults:admin` operation on the same endpoints, which check editor or owner respectively. `PATCH /vaults/:vaultId/items/:itemId` specifically runs a second, owner-level access check only when the body includes `section_id`/`section_position`/`featured`/`featured_note`.
