@@ -365,7 +365,7 @@ Curated sections group a vault's items for display on its public Codex page. Lis
 All relation writes require `vaults:write` + editor. Reads require `vaults:read`.
 
 1. List: `GET /vaults/:vaultId/relations?type=` — only `type` filter is supported
-2. Create: `POST /vaults/:vaultId/relations` with `{ publication_id, related_publication_id, relation_type? }` (`relation_type` defaults to `related`) — both items must belong to the vault. A pair that already has that relation currently fails with `500 internal_error`, not a 409: list relations first and skip existing pairs
+2. Create: `POST /vaults/:vaultId/relations` with `{ publication_id, related_publication_id, relation_type? }` (`relation_type` defaults to `related`) — both items must belong to the vault. Two items have at most one relation in each direction, whatever its type: creating another answers `409 relation_exists` with the existing `relation_id` and `relation_type` in `error.details` (API 2.17.12+; older APIs answer `500 internal_error`). To change a relation's type, `PATCH` it. The reverse direction (B → A) is a separate pair
    - **`publication_id` and `related_publication_id` are the item's `id` field** as returned by the items endpoints (the `vault_publications` row id). They are NOT the canonical `original_publication_id`. Using the wrong id returns `400 invalid_body`.
 3. Update: `PATCH /vaults/:vaultId/relations/:relationId` with `{ relation_type }` — only the type is mutable
 4. Delete: `DELETE /vaults/:vaultId/relations/:relationId` → `200 { data: { id } }`
@@ -431,6 +431,7 @@ Vault-scoped: an API key whose user **owns** the vault (any scope); an editor or
 | `403` | `vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404` | `vault_not_found` | The vault doesn't exist, **or it's private or protected and the key's owner has no access to it**. Since API 2.13.0 the API no longer confirms that a vault it won't show you exists; before, that case was `403 insufficient_vault_access`. Don't assume a typo: tell the user the vault either doesn't exist or isn't shared with them, and ask. Do not create a replacement silently. |
 | `404` | `item_not_found`, `tag_not_found`, `relation_not_found`, `section_not_found`, `inbox_item_not_found` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
+| `409` | `relation_exists` | The two items already have a relation in this direction (any type). Use `error.details.relation_id`: report it, or `PATCH` its `relation_type` if the user wants a different one. Don't retry the create. |
 | `409` | `vault_archived` | Target vault is archived; the attempted operation is `editor`/`owner`-level. Report and stop — do not retry, do not attempt a workaround. Reads are unaffected. |
 | `409` | `item_not_pending` | Inbox item was already accepted, rejected, or merged. Report the item's current state; do not retry the same action. |
 | `409` | `no_duplicate_target` | Tried to `merge` an inbox item with no detected duplicate (`duplicate_of_publication_id` unset). Use `accept` instead, or ask the user which publication it duplicates. |

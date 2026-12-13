@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.4] - 2026-12-13
+
+### Changed
+- **A duplicate relation is `409 relation_exists`** (API 2.17.12, refhub-io/.netlify#92), in `SKILL.md`, `AGENTS.md` and `docs/`. Two items have at most one relation in each direction, whatever its type; the 409's `error.details` names the existing one, so agents report it or `PATCH` its type rather than retrying. Both error tables list it. `AGENTS.md` (generic harnesses) had no note on duplicates at all.
+- All three manifests are 1.5.4.
+
 ## [1.5.3] - 2026-12-13
 
 ### Fixed
