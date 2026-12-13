@@ -94,7 +94,7 @@ If a credential is missing or has insufficient scope: stop, report clearly, ask 
 
 ```
 GET    /vaults                              # list (vaults:read)
-GET    /vaults/:vaultId                     # read with items/tags/relations (vaults:read)
+GET    /vaults/:vaultId                     # read: { vault, permission, publications, tags, publication_tags, publication_relations } (vaults:read)
 POST   /vaults                              # create (vaults:admin)
 PATCH  /vaults/:vaultId                     # update metadata (vaults:admin + owner)
 DELETE /vaults/:vaultId                     # hard delete — confirm first (vaults:admin + owner)
@@ -181,7 +181,7 @@ Notes:
 GET    /vaults/:vaultId/tags                # list (vaults:read)
 POST   /vaults/:vaultId/tags                # create { name, color?, parent_id? } (vaults:write)
 PATCH  /vaults/:vaultId/tags/:tagId         # update { name?, color?, parent_id? } (vaults:write)
-DELETE /vaults/:vaultId/tags/:tagId         # delete; child tags bubble up to parent (vaults:write)
+DELETE /vaults/:vaultId/tags/:tagId         # delete; child tags become top-level (vaults:write)
 POST   /vaults/:vaultId/tags/attach         # attach { item_id, tag_ids } — idempotent (vaults:write)
 POST   /vaults/:vaultId/tags/detach         # detach { item_id, tag_ids } — ignores unattached (vaults:write)
 ```
@@ -222,8 +222,8 @@ Notes:
 ### Search, stats, sync
 
 ```
-GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # (vaults:read)
-GET    /vaults/:vaultId/stats               # item/tag/relation counts + last_updated (vaults:read)
+GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: title/abstract substring; author, doi: exact (vaults:read)
+GET    /vaults/:vaultId/stats               # { vault_id, item_count, tag_count, relation_count } (vaults:read)
 GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp (vaults:read)
 ```
 
@@ -269,7 +269,7 @@ POST   /vaults/:vaultId/items/:itemId/pdf/complete # complete resumable upload
 
 ```
 GET    /vaults/:vaultId/export?format=json|bibtex   # (vaults:export)
-GET    /vaults/:vaultId/audit?since=&until=&per_page=&page=   # vault-scoped (any API key)
+GET    /vaults/:vaultId/audit?since=&until=&per_page=&page=   # vault-scoped (vault owner's API key, any scope)
 GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 ```
 
@@ -286,7 +286,6 @@ GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 | `403 vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404 vault_not_found` | The vault doesn't exist, or it's private/protected and the key's owner has no access (API 2.13.0+; it used to be `403 insufficient_vault_access`). Don't assume a typo: tell the user it doesn't exist or isn't shared with them, and ask. |
 | `404` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
-| `409` | Already exists (DOI import, duplicate relation). Surface the existing resource id. |
 | `409 vault_archived` | Target vault is archived (`editor`/`owner`-level operation attempted). Report this and stop — do not retry, do not attempt a workaround. Reads are unaffected; only writes are rejected. |
 | `409 item_not_pending` | Inbox item was already accepted, rejected, or merged. Report its current state; do not retry the same action. |
 | `409 no_duplicate_target` | Tried to `merge` an inbox item with no detected duplicate. Use `accept` instead, or ask the user which publication it duplicates. |
@@ -317,6 +316,6 @@ Normal agent runtime is API-key-only:
 
 - Semantic Scholar: `POST /api/v1/semantic-scholar/lookup`, `/doi-metadata`, `/search`, `/recommendations`, `/related`, `/references`, `/citations`, `/cited-by`; all require `vaults:read`. CLI: `refhub discover ...` and `refhub enrich --vault <id> [--item <id>] [--dry-run]`.
 - Item PDF upload requires `vaults:write` and a Google Drive account already linked in the RefHub web UI. Uploading bytes always uses the resumable flow — API-key `POST /vaults/:vaultId/items/:itemId/pdf/session`, direct Drive `PUT` to `upload_url`, then `POST /vaults/:vaultId/items/:itemId/pdf/complete` — at any file size; there is no raw-bytes upload path. CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>`.
-- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, same resumable-only flow, no raw-bytes variant) also just requires `vaults:write` via API key — it is not a JWT-only route, despite living outside the `/vaults/*` tree. No CLI command wraps it yet; call it directly.
+- Publication-level PDF upload (`POST /publications/:publicationId/pdf/session` + `/complete`, for a library paper outside any vault) is a **session-JWT route** (every `/publications/*` path is): an API key gets `401 refhub_api_key_not_supported`. API-key agents upload through the item route instead.
 - Google Drive connect/disconnect, API-key lifecycle, and global audit remain session-JWT/browser account-management flows.
 - Search/list accepts canonical `per_page` and `tag`; backend also accepts compatibility aliases `limit` and `tag_id`. DOI filtering is supported.
