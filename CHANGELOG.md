@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.5] - 2026-12-14
+
+### Changed
+- **Imports skip papers already in the vault** (API 2.18.0, refhub-io/.netlify#93), in `SKILL.md`, `AGENTS.md` and `docs/spec.md`: a DOI import answers `409 duplicate_doi` naming the existing item, and a BibTeX import lists skipped entries in `duplicates`, so re-importing is safe. Both error tables list `duplicate_doi`. The "search first" advice is kept for older APIs.
+- **`?doi=` search ignores case and a `doi.org`/`doi:` prefix** (API 2.18.0); the "bare, lowercase" caveat is gone.
+- **`refhub import url --title`** (refhub-cli 1.11.0, refhub-io/refhub-cli#34) is mentioned where the skill says to pass a title.
+- All three manifests are 1.5.5.
+
 ## [1.5.4] - 2026-12-13
 
 ### Changed

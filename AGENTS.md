@@ -169,10 +169,10 @@ POST   /vaults/:vaultId/import/url          # from a URL, no page fetch (vaults:
 
 Notes:
 - Bodies: DOI `{ doi, tag_ids? }`; BibTeX `{ content, tag_ids? }` (API 2.17.11+ also accepts `bibtex` for `content`); URL `{ url, title?, tag_ids? }`
-- DOI import reads the DOI's metadata from CrossRef, then OpenAlex; `404 doi_not_found` when neither has it. Returns the created item
-- BibTeX import returns `{ created, errors, skipped_fields }`: a failing entry is listed in `errors` while the rest are created; `skipped_fields` lists BibTeX fields refhub can't store
-- URL import doesn't fetch the page: it creates a `misc` item titled `title`, or the URL's host name
-- No import checks for duplicates: importing a DOI or BibTeX entry already in the vault creates another copy. Search the vault first when that matters: `GET /vaults/:vaultId/search?doi=<doi>` (bare, lowercase: exact match; `q=` doesn't search DOIs)
+- DOI import reads the DOI's metadata from CrossRef, then OpenAlex; `404 doi_not_found` when neither has it. Returns the created item, or `409 duplicate_doi` with the existing `item_id` in `error.details` when the vault already has it (API 2.18.0+)
+- BibTeX import returns `{ created, duplicates, errors, skipped_fields }`: entries already in the vault are skipped into `duplicates` (API 2.18.0+), a failing entry is listed in `errors` while the rest are created; `skipped_fields` lists BibTeX fields refhub can't store
+- URL import doesn't fetch the page: it creates a `misc` item titled `title`, or the URL's host name (CLI 1.11.0+: `--title`). It doesn't check for duplicates
+- Duplicates (API 2.18.0+): the same DOI (prefix and case ignored), or for an entry without a DOI the same BibTeX key, is the same paper and isn't imported again. Older APIs create another copy; search first with `GET /vaults/:vaultId/search?doi=<doi>`
 - `tag_ids` tags every created item (API 2.17.11+; earlier versions ignore it). Each tag must belong to the vault, or nothing is imported (`400 invalid_tag_ids`)
 
 ### Tags
@@ -222,7 +222,7 @@ Notes:
 ### Search, stats, sync
 
 ```
-GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: title/abstract substring; author, doi: exact (vaults:read)
+GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: title/abstract substring; author: exact; doi: ignores case and doi.org/doi: prefix, API 2.18.0+ (vaults:read)
 GET    /vaults/:vaultId/stats               # { vault_id, item_count, tag_count, relation_count } (vaults:read)
 GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp (vaults:read)
 ```
@@ -286,6 +286,7 @@ GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 | `403 vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404 vault_not_found` | The vault doesn't exist, or it's private/protected and the key's owner has no access (API 2.13.0+; it used to be `403 insufficient_vault_access`). Don't assume a typo: tell the user it doesn't exist or isn't shared with them, and ask. |
 | `404` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
+| `409 duplicate_doi` | DOI import of a paper the vault already has (API 2.18.0+); `error.details.item_id` is it. Tell the user, don't retry. |
 | `409 relation_exists` | The items already have a relation in this direction (any type). `error.details.relation_id` is it: report it, or `PATCH` its type. Don't retry the create. |
 | `409 vault_archived` | Target vault is archived (`editor`/`owner`-level operation attempted). Report this and stop — do not retry, do not attempt a workaround. Reads are unaffected; only writes are rejected. |
 | `409 item_not_pending` | Inbox item was already accepted, rejected, or merged. Report its current state; do not retry the same action. |
