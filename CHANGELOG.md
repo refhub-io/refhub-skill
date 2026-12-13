@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.3] - 2026-12-13
+
+### Fixed
+- **The import docs** in `SKILL.md`, `AGENTS.md` and `docs/spec.md` described an API that doesn't exist; checked against the API's code and a local run:
+  - BibTeX's field is `content`, not `bibtex` (an agent following the skill got `400 invalid_body`). API 2.17.11 (refhub-io/.netlify#91) also accepts `bibtex`.
+  - BibTeX import returns `{ created, errors, skipped_fields }`, not `{ created, skipped }`.
+  - No import checks for duplicates: there's no `409` for a DOI already in the vault, and BibTeX doesn't skip existing `bibtex_key`s. Importing a paper twice creates two copies, so the skill now says to search the vault first (`?doi=`, an exact match).
+  - DOI import reads CrossRef, then OpenAlex, not Semantic Scholar, and doesn't need `SEMANTIC_SCHOLAR_API_KEY`.
+  - URL import doesn't fetch the page (no Open Graph scrape): it titles the item `title`, or the URL's host name.
+  - `tag_ids` on import is applied from API 2.17.11; earlier versions ignored it.
+- All three manifests are 1.5.3.
+
 ## [1.5.2] - 2026-12-06
 
 ### Fixed

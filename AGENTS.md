@@ -164,13 +164,16 @@ Notes:
 ```
 POST   /vaults/:vaultId/import/doi          # from DOI (vaults:write)
 POST   /vaults/:vaultId/import/bibtex       # from BibTeX string (vaults:write)
-POST   /vaults/:vaultId/import/url          # from URL via Open Graph (vaults:write)
+POST   /vaults/:vaultId/import/url          # from a URL, no page fetch (vaults:write)
 ```
 
 Notes:
-- DOI import calls Semantic Scholar server-side; returns `409` if DOI already exists in vault
-- BibTeX import skips entries where `bibtex_key` already exists; returns `{ created, skipped }`
-- URL import is best-effort: creates item with whatever metadata is available
+- Bodies: DOI `{ doi, tag_ids? }`; BibTeX `{ content, tag_ids? }` (API 2.17.11+ also accepts `bibtex` for `content`); URL `{ url, title?, tag_ids? }`
+- DOI import reads the DOI's metadata from CrossRef, then OpenAlex; `404 doi_not_found` when neither has it. Returns the created item
+- BibTeX import returns `{ created, errors, skipped_fields }`: a failing entry is listed in `errors` while the rest are created; `skipped_fields` lists BibTeX fields refhub can't store
+- URL import doesn't fetch the page: it creates a `misc` item titled `title`, or the URL's host name
+- No import checks for duplicates: importing a DOI or BibTeX entry already in the vault creates another copy. Search the vault first when that matters: `GET /vaults/:vaultId/search?doi=<doi>` (bare, lowercase: exact match; `q=` doesn't search DOIs)
+- `tag_ids` tags every created item (API 2.17.11+; earlier versions ignore it). Each tag must belong to the vault, or nothing is imported (`400 invalid_tag_ids`)
 
 ### Tags
 

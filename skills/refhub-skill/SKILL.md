@@ -264,17 +264,19 @@ A staging area for captured papers before they're filed into a vault. Unlike eve
 
 **From DOI** — `vaults:write` + editor
 1. `POST /vaults/:vaultId/import/doi` with `{ doi, tag_ids?: [] }`
-2. Backend calls Semantic Scholar internally — fails if `SEMANTIC_SCHOLAR_API_KEY` is not configured server-side
-3. Returns `409` if the DOI already exists in the vault; surface the existing item id
+2. The backend reads the DOI's metadata from CrossRef, then OpenAlex; `404 doi_not_found` when neither has it
+3. Returns the created item
 
 **From BibTeX** — `vaults:write` + editor
-1. `POST /vaults/:vaultId/import/bibtex` with `{ bibtex, tag_ids?: [] }`
+1. `POST /vaults/:vaultId/import/bibtex` with `{ content, tag_ids?: [] }` (the field is `content`; API 2.17.11+ also accepts `bibtex`)
 2. Accepts single or multi-entry BibTeX strings
-3. Skips entries where `bibtex_key` already exists; returns `{ created: [...], skipped: [...] }`
+3. Returns `{ created, errors, skipped_fields }`: report `errors` (entries that failed while the rest were created) and `skipped_fields` (BibTeX fields refhub can't store) to the user
 
 **From URL** — `vaults:write` + editor
-1. `POST /vaults/:vaultId/import/url` with `{ url, tag_ids?: [] }`
-2. Best-effort Open Graph scrape; creates the item with whatever metadata is available
+1. `POST /vaults/:vaultId/import/url` with `{ url, title?, tag_ids?: [] }`
+2. Doesn't fetch the page: creates a `misc` item titled `title`, or the URL's host name, so pass `title` when you know it
+
+**All imports:** none checks for duplicates, so importing a paper already in the vault creates a second copy. When the user may already have it, search the vault first: `GET /vaults/:vaultId/search?doi=<doi>` for a DOI (bare, lowercase: it's an exact match, and `q=` doesn't search DOIs), or `?q=<title words>`. `tag_ids` tags every created item (API 2.17.11+; earlier versions ignore it); each tag must belong to the vault, or nothing is imported (`400 invalid_tag_ids`).
 
 ---
 

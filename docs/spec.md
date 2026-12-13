@@ -259,7 +259,7 @@ Intent: enrich and create an item from a DOI in one step.
 
 Endpoint: `POST /api/v1/vaults/:vaultId/import/doi`
 
-Body: `{ doi, tag_ids?: [] }`. Calls Semantic Scholar internally. Returns the created item. Returns `409` if the DOI already exists in the vault.
+Body: `{ doi, tag_ids?: [] }`. Reads the DOI's metadata from CrossRef, then OpenAlex; `404 doi_not_found` when neither has it. Returns the created item. Doesn't check for duplicates: a DOI already in the vault is imported again as another copy.
 
 ### 7.14 Import from BibTeX
 
@@ -267,7 +267,7 @@ Intent: bulk-import from a BibTeX string.
 
 Endpoint: `POST /api/v1/vaults/:vaultId/import/bibtex`
 
-Body: `{ bibtex, tag_ids?: [] }`. Parses single or multi-entry BibTeX. Skips entries where `bibtex_key` already exists in the vault. Returns `{ created: [...], skipped: [...] }`.
+Body: `{ content, tag_ids?: [] }`; API 2.17.11 and later also accept `bibtex` in place of `content`. Parses single or multi-entry BibTeX. Doesn't check for duplicates: every entry is created, even one already in the vault. Returns `{ created: [...], errors: [{ title, error }], skipped_fields: [{ bibtex_key, title, fields }] }`: an entry that fails is listed in `errors` while the rest are created, and `skipped_fields` lists the BibTeX fields refhub can't store.
 
 ### 7.15 Import from URL
 
@@ -275,7 +275,9 @@ Intent: create an item from a webpage.
 
 Endpoint: `POST /api/v1/vaults/:vaultId/import/url`
 
-Body: `{ url, tag_ids?: [] }`. Fetches Open Graph / meta tags. Best-effort: creates with whatever metadata is available (at minimum `title` + `url`).
+Body: `{ url, title?, tag_ids?: [] }`. Doesn't fetch the page: creates a `misc` item with the `url`, titled `title` or the URL's host name.
+
+On all three, `tag_ids` tags every created item (API 2.17.11 and later; earlier versions ignore it). Each tag must belong to the vault: an unknown one is `400 invalid_tag_ids`, checked before anything is imported.
 
 ### 7.16 Tag CRUD
 
