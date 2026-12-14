@@ -11,7 +11,7 @@ From `refhub-netlify` (`functions/api-v1.js` + `src/routes/`), the versioned API
 - `POST   /api/v1/keys/:keyId/revoke`
 - `DELETE /api/v1/keys/:keyId`
 - `GET    /api/v1/audit`                                    all audit logs for key owner
-- `POST   /api/v1/recommendations|references|citations|lookup|doi-metadata|search` legacy frontend Semantic Scholar routes (JWT-only; agents use `/semantic-scholar/*`)
+- `POST   /api/v1/recommendations|references|citations|lookup|doi-metadata|search` removed in API 3.0.0 (`410 route_removed`); discovery is `/semantic-scholar/*`, which takes a session or an API key
 - `GET/DELETE /api/v1/google-drive`, `POST /api/v1/google-drive/connect|folder`   Drive link management (JWT-only)
 - `POST   /api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf` browser/session item PDF upload — JSON `source_url` only, no raw bytes (JWT-only)
 - `POST   /api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf/session|complete` browser/session resumable item PDF upload (JWT-only)
@@ -232,7 +232,7 @@ Current scopes:
 - `accept` only attaches tags that belong to the target vault (or the caller's own personal, non-vault-scoped tags) — a `tag_id` from a different vault is silently dropped rather than erroring.
 - Rejecting, merging, or deleting an inbox item is permanent — there's no un-reject/un-merge, and delete removes the row outright regardless of its status. Accept is retry-safe (the RPC is atomic) but not reversible either — there's no un-accept.
 - DOI import calls Semantic Scholar internally; it will fail if `SEMANTIC_SCHOLAR_API_KEY` is not configured.
-- Agent Semantic Scholar routes live under `/semantic-scholar/*` and accept API keys with `vaults:read`; legacy root routes remain JWT-only for frontend compatibility.
+- Agent Semantic Scholar routes live under `/semantic-scholar/*` and accept API keys with `vaults:read`; since API 2.19.0 they take a signed-in session too, and the old root routes were removed in 3.0.0.
 - Semantic Scholar rate limit: 1 request per second. The enrichment workflow must sleep between calls when processing multiple items.
 - Item PDF upload requires `vaults:write` and Google Drive linked to the account through the web UI. Uploading bytes always uses the resumable flow — API-key `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/session`, direct Drive `PUT` to the returned `upload_url`, then `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/complete` — at any file size; there is no raw-bytes upload path. `POST /api/v1/vaults/:vaultId/items/:itemId/pdf` itself only accepts a JSON `{ source_url }` body (server-side fetch); a raw PDF body there returns `410 raw_pdf_upload_removed`. Returns `503 drive_not_linked` if Drive has not been connected.
 - Google Drive link management (`GET/DELETE /google-drive`, `POST /google-drive/connect|folder`) is a separate JWT management workflow outside the normal agent-facing skill surface.
