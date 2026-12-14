@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [1.5.6] - 2026-12-14
+
+### Changed
+- **The root discovery routes are gone** (API 3.0.0, refhub-io/.netlify#98): `SKILL.md`, `AGENTS.md` and `docs/` no longer describe `/lookup`, `/doi-metadata`, `/search`, `/recommendations`, `/references` and `/citations` as the browser's session routes, and both error tables list `410 route_removed`, whose `error.details.use` names the `/semantic-scholar/<name>` path. `/semantic-scholar/*` takes a signed-in session as well as an API key (API 2.19.0).
+- **`doi-metadata` asks CrossRef first**, then OpenAlex, then Semantic Scholar, and returns `volume`, `issue` and `pages` (API 2.19.0).
+- `docs/spec.md` still gave the Semantic Scholar limit as "1 request per second": it's one limit shared by every user of the server's key; wait `retry_after_seconds` on a 429.
+- All three manifests are 1.5.6.
+
 ## [1.5.5] - 2026-12-14
 
 ### Changed

@@ -287,8 +287,8 @@ These routes are available to API-key agents under `/semantic-scholar/*` and req
 
 **Enrich a publication with a DOI** — API key
 1. Identify items in a vault that have a DOI but are missing fields (abstract, authors, year, venue)
-2. `POST /semantic-scholar/doi-metadata` with `{ doi: "10.xxxx/xxxxx" }` (the unprefixed `/doi-metadata` is a session-JWT route: an API key gets `401`)
-3. Response `data` contains `{ title, authors, year, journal, doi, url, abstract, type }` — `null` when the DOI isn't found (OpenAlex is tried first when the server has it, then Semantic Scholar)
+2. `POST /semantic-scholar/doi-metadata` with `{ doi: "10.xxxx/xxxxx" }` (a `doi.org` or `doi:` prefix is fine)
+3. Response `data` contains `{ title, authors, year, journal, volume, issue, pages, doi, url, abstract, type }`, empty fields left out, or `null` when no provider has the DOI. CrossRef is asked first, then OpenAlex, then Semantic Scholar (API 2.19.0+); `meta.provider` says which answered
 4. For each field that is missing on the vault item and present in the response, patch it: `PATCH /vaults/:vaultId/items/:itemId` (API key, `vaults:write`)
 5. Skip items where `doi-metadata` returns `null` — Semantic Scholar does not have every paper
 
@@ -300,7 +300,7 @@ These routes are available to API-key agents under `/semantic-scholar/*` and req
 
 **Paper lookup by DOI or title** — API key
 1. `POST /semantic-scholar/lookup` with `{ doi }` or `{ title }` — returns a Semantic Scholar `paper_id`
-2. Use the `paper_id` with `POST /semantic-scholar/recommendations`, `/semantic-scholar/references` or `/semantic-scholar/citations` to discover related work (the unprefixed routes are session-JWT only)
+2. Use the `paper_id` with `POST /semantic-scholar/recommendations`, `/semantic-scholar/references` or `/semantic-scholar/citations` to discover related work (the root routes without `/semantic-scholar/` were removed in API 3.0.0)
 3. `POST /semantic-scholar/recommendations` / `/semantic-scholar/references` / `/semantic-scholar/citations` with `{ paper_id, limit? }` (1–25) — returns normalized paper records
 
 ---
@@ -432,6 +432,7 @@ Vault-scoped: an API key whose user **owns** the vault (any scope); an editor or
 | `403` | `vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404` | `vault_not_found` | The vault doesn't exist, **or it's private or protected and the key's owner has no access to it**. Since API 2.13.0 the API no longer confirms that a vault it won't show you exists; before, that case was `403 insufficient_vault_access`. Don't assume a typo: tell the user the vault either doesn't exist or isn't shared with them, and ask. Do not create a replacement silently. |
 | `404` | `item_not_found`, `tag_not_found`, `relation_not_found`, `section_not_found`, `inbox_item_not_found` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
+| `410` | `route_removed` | A root discovery route (`/lookup`, `/doi-metadata`, `/search`, `/recommendations`, `/references`, `/citations`), removed in API 3.0.0. Call the path in `error.details.use` (`/semantic-scholar/<name>`) instead. |
 | `409` | `duplicate_doi` | DOI import of a paper the vault already has (API 2.18.0+). `error.details.item_id` is the existing item: tell the user, don't retry. |
 | `409` | `relation_exists` | The two items already have a relation in this direction (any type). Use `error.details.relation_id`: report it, or `PATCH` its `relation_type` if the user wants a different one. Don't retry the create. |
 | `409` | `vault_archived` | Target vault is archived; the attempted operation is `editor`/`owner`-level. Report and stop — do not retry, do not attempt a workaround. Reads are unaffected. |

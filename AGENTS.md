@@ -231,10 +231,10 @@ GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp 
 
 ### Semantic Scholar enrichment and lookup
 
-These routes are API-key-compatible under `/semantic-scholar/*` and require `vaults:read`. Legacy root routes remain JWT/browser frontend routes.
+These routes live under `/semantic-scholar/*` and take an API key with `vaults:read`, or a signed-in session (API 2.19.0+). The old root routes (`/lookup`, `/search`, …) were removed in API 3.0.0 and answer `410 route_removed`.
 
 ```text
-POST   /semantic-scholar/doi-metadata      # { doi } → full metadata; null if not found
+POST   /semantic-scholar/doi-metadata      # { doi } → metadata incl. volume/issue/pages (CrossRef, then OpenAlex, then Semantic Scholar); null if not found
 POST   /semantic-scholar/lookup            # { doi } or { title } → Semantic Scholar paper_id
 POST   /semantic-scholar/search            # { query, limit? } → topic/keyword search
 POST   /semantic-scholar/recommendations   # { paper_id, limit? } → recommended papers
@@ -286,6 +286,7 @@ GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 | `403 vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404 vault_not_found` | The vault doesn't exist, or it's private/protected and the key's owner has no access (API 2.13.0+; it used to be `403 insufficient_vault_access`). Don't assume a typo: tell the user it doesn't exist or isn't shared with them, and ask. |
 | `404` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
+| `410 route_removed` | A root discovery route removed in API 3.0.0. Call `error.details.use` (`/semantic-scholar/<name>`) instead. |
 | `409 duplicate_doi` | DOI import of a paper the vault already has (API 2.18.0+); `error.details.item_id` is it. Tell the user, don't retry. |
 | `409 relation_exists` | The items already have a relation in this direction (any type). `error.details.relation_id` is it: report it, or `PATCH` its type. Don't retry the create. |
 | `409 vault_archived` | Target vault is archived (`editor`/`owner`-level operation attempted). Report this and stop — do not retry, do not attempt a workaround. Reads are unaffected; only writes are rejected. |

@@ -353,14 +353,14 @@ Intent: fill in missing metadata (abstract, year, authors, venue, citation count
 
 Requires: API key with `vaults:read`. Google Drive linkage not needed.
 
-Endpoint: `POST /api/v1/semantic-scholar/doi-metadata` — body `{ doi }`. Returns full Semantic Scholar metadata or `null` if not found.
+Endpoint: `POST /api/v1/semantic-scholar/doi-metadata` — body `{ doi }`. Returns `{ title, authors, year, journal, volume, issue, pages, doi, url, abstract, type }` from the first of CrossRef, OpenAlex and Semantic Scholar that has the DOI (API 2.19.0+), or `null` if none does.
 
 Workflow:
 1. Fetch vault items via API key (`GET /vaults/:vaultId/items` or `GET /vaults/:vaultId`).
 2. For each item with a DOI and at least one blank enrichable field, call `POST /semantic-scholar/doi-metadata` with the API key.
 3. Build a patch from only the fields that are currently blank on the item; skip items that are already complete.
 4. Apply patch via `PATCH /vaults/:vaultId/items/:itemId` with API key.
-5. Rate-limit: 1 request per second to Semantic Scholar.
+5. Rate-limit: one request at a time. The server's Semantic Scholar key has one rate limit shared by every user; on `429 rate_limit_exceeded`, wait `retry_after_seconds`.
 
 Skill expectation: support dry-run mode (report what would change without patching). CLI: `refhub enrich --vault <id> [--item <id>] [--dry-run] `.
 
