@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.0.0] - 2026-12-19
+
+### Changed
+- Version 3.0.0, to match refhub 3.0. The workflows are the same as in 1.5.6. All three manifests are 3.0.0.
+- The README, `SKILL.md`, `AGENTS.md`, `docs/` and the manifests no longer call the API "v2": its routes are under `/api/v1`.
+- The README's stack no longer mentions a planned MCP server.
+
 ## [1.5.6] - 2026-12-14
 
 ### Changed

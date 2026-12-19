@@ -2,7 +2,7 @@
 
 > // agent_skill for [refhub.io](https://refhub.io)
 
-agent skill for operating refhub through its public api (v2). agents load `SKILL.md` to discover workflows and consult `docs/` for exact route contracts and behavioral rules. no implementation code — the skill is the contract.
+agent skill for operating refhub through its public api (`/api/v1`). agents load `SKILL.md` to discover workflows and consult `docs/` for exact route contracts and behavioral rules. no implementation code — the skill is the contract.
 
 ---
 
@@ -48,7 +48,7 @@ REFHUB_API_KEY=rhk_<publicId>_<secret>
 
 Keep this in your shell environment or a local env file. Do not paste live keys into Claude, Codex, or plugin chats.
 
-**session jwt** — setup/admin routes only (google drive link management, key management, global audit). These are normally handled through the RefHub UI; do not require a session JWT for ordinary CLI agent workflows.
+**session jwt** — setup/admin routes only (google drive link management, key management, global audit). These are normally handled through the refhub UI; do not require a session JWT for ordinary CLI agent workflows.
 
 ---
 
@@ -184,7 +184,7 @@ Then start the agent with `claude-refhub` or `codex-refhub`. The plugin/skill re
 ## // stack
 
 ```
-refhub api  →  refhub-skill  →  refhub cli  →  mcp server (planned)
+agent  →  refhub-skill  →  refhub cli  →  refhub api
 ```
 
 the api is canonical. the skill adapts its surface into agent-friendly workflows without inventing behavior the api does not support.
@@ -195,7 +195,7 @@ the api is canonical. the skill adapts its surface into agent-friendly workflows
 Normal agent runtime is API-key-only:
 
 - Semantic Scholar: `POST /api/v1/semantic-scholar/lookup`, `/doi-metadata`, `/search`, `/recommendations`, `/related`, `/references`, `/citations`, `/cited-by`; all require `vaults:read`. CLI: `refhub discover ...` and `refhub enrich --vault <id> [--item <id>] [--dry-run]`.
-- Item PDF upload requires `vaults:write` and a Google Drive account already linked in the RefHub web UI. CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>`.
+- Item PDF upload requires `vaults:write` and a Google Drive account already linked in the refhub web UI. CLI: `refhub pdf upload --vault <vaultId> --item <itemId> --file <path.pdf>`.
 - All API-key item PDF uploads use the resumable flow: `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/session`, direct `PUT` of the PDF bytes to the returned Google Drive `upload_url`, then `POST /api/v1/vaults/:vaultId/items/:itemId/pdf/complete` — at any file size, with no raw-bytes upload path. `POST /api/v1/vaults/:vaultId/items/:itemId/pdf` itself only accepts a JSON `{ source_url }` body now; a raw `application/pdf` body there returns `410 raw_pdf_upload_removed`.
 - The resulting Google Drive URL is returned as `data.driveUrl` (with `data.fileId`) in the complete response immediately, and is also readable back afterward as `drive_pdf_url` on item reads — see the field-parity note below. `driveUrl`/`drive_pdf_url` are deliberately distinct from `pdf_url` (the publisher-hosted PDF link) — they are unrelated fields that happened to share a near-identical name before this rename.
 - Browser/session JWT item PDF routes live under `/api/v1/google-drive/vaults/:vaultId/items/:itemId/pdf`, `/session`, and `/complete`. API-key agents must not call those `/google-drive/...` routes.

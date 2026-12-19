@@ -1,6 +1,6 @@
 ---
 name: refhub-skill
-description: Use when an agent needs to interact with RefHub — reading, writing, importing, searching, exporting, or auditing vault content; enriching publication metadata from Semantic Scholar; uploading PDFs to Google Drive; or managing vaults and API keys. Covers the full v2 API surface across both auth modes (API key for data routes, session JWT for management routes).
+description: Use when an agent needs to interact with RefHub — reading, writing, importing, searching, exporting, or auditing vault content; enriching publication metadata from Semantic Scholar; uploading PDFs to Google Drive; or managing vaults and API keys. Covers the full API surface across both auth modes (API key for data routes, session JWT for management routes).
 ---
 
 ## Execution layer
@@ -32,7 +32,7 @@ If the user declines (or doesn't respond, or the environment can't run `npm inst
 
 # RefHub Skill
 
-Agent-facing runtime skill for the RefHub public API (v2). Covers the full API surface across both auth modes — API key for all data routes, session JWT for management routes. No local state, no Supabase direct access, no invented behavior.
+Agent-facing runtime skill for the RefHub public API (`/api/v1`). Covers the full API surface across both auth modes — API key for all data routes, session JWT for management routes. No local state, no Supabase direct access, no invented behavior.
 
 ---
 
