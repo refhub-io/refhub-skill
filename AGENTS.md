@@ -1,6 +1,6 @@
 # RefHub Agent Instructions
 
-Agent-facing instructions for operating [RefHub](https://refhub.io) through its public API (v2). Covers the full API surface across both auth modes — API key for data routes, session JWT for management routes. No local state, no Supabase direct access, no invented behavior.
+Agent-facing instructions for operating [RefHub](https://refhub.io) through its public API (`/api/v1`). Covers the full API surface across both auth modes — API key for data routes, session JWT for management routes. No local state, no Supabase direct access, no invented behavior.
 
 ## When to apply these instructions
 

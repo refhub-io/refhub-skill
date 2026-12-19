@@ -1,7 +1,7 @@
 {
   "name": "refhub-skill",
-  "version": "1.5.6",
-  "description": "Agent skill for operating RefHub through its public API v2 - manage vaults, items, tags, relations, imports, search, export, and audit logs",
+  "version": "3.0.0",
+  "description": "Agent skill for operating RefHub through its public API - manage vaults, items, tags, relations, imports, search, export, and audit logs",
   "skills": "./skills/",
   "author": {
     "name": "refhub-io"

@@ -1,6 +1,6 @@
 # RefHub Skill Workflow to API Mapping
 
-## 1. Current public API surface (v2)
+## 1. Current public API surface
 
 From `refhub-netlify` (`functions/api-v1.js` + `src/routes/`), the versioned API includes:
 
@@ -162,14 +162,14 @@ The CLI always uses the API-key `/session` + `/complete` routes, at any file siz
 | Webhooks / event delivery | not implemented | Deferred to future cycle |
 | Bulk relation import | not implemented | Create individually |
 
-## 4. Scope mapping (v2)
+## 4. Scope mapping
 
 Current scopes:
 
 - `vaults:read`
 - `vaults:write`
 - `vaults:export`
-- `vaults:admin` ← new in v2
+- `vaults:admin`
 
 | Skill operation | Required scope |
 | --- | --- |
