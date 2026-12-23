@@ -1,0 +1,24 @@
+# The skill's checks (refhub-io/refhub.io#445): the route check's own tests, and every route the docs
+# name against the pinned API route list (api-routes.json). No network, no dependencies.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  routes:
+    name: Routes the docs name
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test scripts/check-routes.test.mjs
+      - run: node scripts/check-routes.mjs
