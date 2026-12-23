@@ -64,7 +64,7 @@ node scripts/check-routes.mjs --live        # the docs against the live API
 - A route the API doesn't have, or has marked deprecated, fails the check. Fix the doc.
 - When documenting new routes, re-pin first with `node scripts/check-routes.mjs --pin`.
 - `GET/POST /path` and `/path/a|b` are read as every combination.
-- A line that says a route was `removed in API` is skipped, so removed routes can still be documented.
+- A line that says a route was `removed in API` is skipped, so removed routes can still be documented. Keep current routes off those lines: the check fails if one is named there.
 - `SKILL.md`'s frontmatter `api:` names the API versions the skill supports. Update it when the API moves to a new major version.
 - The daily `API drift` workflow runs `--live` and opens an issue when something the docs name changed.
 

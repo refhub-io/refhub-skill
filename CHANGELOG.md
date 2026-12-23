@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.0.2] - 2026-12-23
+
+### Fixed
+- `SKILL.md`'s "Paper lookup" workflow named current discovery routes on the same line as the note about removed root routes. The route check skips that line, so those routes went unchecked. The two repeated steps are now one step naming `POST /semantic-scholar/recommendations`, `references` and `citations` in full, and the removal note has a line of its own.
+- The Semantic Scholar summary in `SKILL.md`, `AGENTS.md`, `docs/api-mapping.md` and `docs/spec.md` named seven of its eight routes as bare paths, which the check doesn't read. It's now `POST /api/v1/semantic-scholar/lookup|doi-metadata|search|recommendations|related|references|citations|cited-by`, so all eight are checked, in every harness's copy. The check now covers 73 routes, up from 70.
+
+### Added
+- The route check fails when a "removed in API" line names a route that's still current (`unchecked: …`), so a current route can't hide on a skipped line again.
+- All three manifests are 3.0.2.
+
 ## [3.0.1] - 2026-12-23
 
 ### Added

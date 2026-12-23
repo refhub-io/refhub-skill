@@ -35,20 +35,36 @@ export function normalizePath(path) {
  * removed (`removed in API`) are skipped.
  */
 export function extractDocRoutes(markdown) {
+  return markdown.split('\n').filter((line) => !REMOVED.test(line)).flatMap(routesInLine);
+}
+
+/** Lines documenting removed routes, which extractDocRoutes skips. */
+const REMOVED = /removed in API/i;
+
+/**
+ * Current routes named on a skipped "removed in API" line, which the check would never see. Docs keep
+ * removed routes on lines of their own; a current route there goes unchecked, so it's flagged.
+ */
+export function routesOnRemovedLines(markdown, list) {
+  const listed = new Set(list.routes.map((route) => `${route.method} ${normalizePath(route.path)}`));
+  const found = markdown.split('\n').filter((line) => REMOVED.test(line)).flatMap(routesInLine)
+    .map(({ method, path }) => `${method} ${path}`).filter((key) => listed.has(key));
+  return [...new Set(found)];
+}
+
+/** The routes one line names in backticks. */
+function routesInLine(line) {
   const routes = [];
-  for (const line of markdown.split('\n')) {
-    if (/removed in API/i.test(line)) continue;
-    for (const [, methods, raw] of line.matchAll(/`((?:GET|POST|PATCH|PUT|DELETE)(?:\/(?:GET|POST|PATCH|PUT|DELETE))*)\s+(\/[^`\s]*)`/g)) {
-      let paths = [raw.split('?')[0]];
-      while (paths.some((p) => p.includes('|'))) {
-        paths = paths.flatMap((p) => {
-          const segments = p.split('/');
-          const i = segments.findIndex((s) => s.includes('|'));
-          return i < 0 ? [p] : segments[i].split('|').map((alt) => [...segments.slice(0, i), alt, ...segments.slice(i + 1)].join('/'));
-        });
-      }
-      for (const method of methods.split('/')) for (const path of paths) routes.push({ method, path: normalizePath(path) });
+  for (const [, methods, raw] of line.matchAll(/`((?:GET|POST|PATCH|PUT|DELETE)(?:\/(?:GET|POST|PATCH|PUT|DELETE))*)\s+(\/[^`\s]*)`/g)) {
+    let paths = [raw.split('?')[0]];
+    while (paths.some((p) => p.includes('|'))) {
+      paths = paths.flatMap((p) => {
+        const segments = p.split('/');
+        const i = segments.findIndex((s) => s.includes('|'));
+        return i < 0 ? [p] : segments[i].split('|').map((alt) => [...segments.slice(0, i), alt, ...segments.slice(i + 1)].join('/'));
+      });
     }
+    for (const method of methods.split('/')) for (const path of paths) routes.push({ method, path: normalizePath(path) });
   }
   return routes;
 }
@@ -118,7 +134,10 @@ async function main(args) {
     return 0;
   }
   const { range, text } = loadDocs();
-  const problems = checkRoutes(extractDocRoutes(text), list, range);
+  const problems = [
+    ...checkRoutes(extractDocRoutes(text), list, range),
+    ...routesOnRemovedLines(text, list).map((key) => `unchecked: ${key} is named on a "removed in API" line; give it a line of its own`),
+  ];
   for (const problem of problems) console.log(problem);
   if (problems.length === 0) console.error(`ok: every route the skill names is on API ${list.api_version}'s list`);
   return problems.length ? 1 : 0;

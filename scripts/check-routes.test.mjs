@@ -2,7 +2,7 @@
 // route list. Run with `node --test scripts/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkRoutes, extractDocRoutes, loadDocs, normalizePath, satisfies } from './check-routes.mjs';
+import { checkRoutes, extractDocRoutes, loadDocs, normalizePath, routesOnRemovedLines, satisfies } from './check-routes.mjs';
 import { readFileSync } from 'node:fs';
 
 const entry = (method, path, deprecated = null) => ({ method, path, auth: ['api_key'], scope: 'vaults:read', deprecated });
@@ -54,10 +54,17 @@ test('reports missing and deprecated routes and an unsupported version, ignoring
   ]);
 });
 
+test('flags a current route named on a line the check skips as "removed in API"', () => {
+  const list = { api_version: '3.7.0', routes: [entry('POST', '/semantic-scholar/recommendations')] };
+  const doc = 'Use `POST /semantic-scholar/recommendations` (the root routes were removed in API 3.0.0)\n- `POST /api/v1/recommendations` removed in API 3.0.0';
+  assert.deepEqual(routesOnRemovedLines(doc, list), ['POST /semantic-scholar/recommendations']);
+});
+
 test("the skill's docs name only routes on the pinned list, at a version it supports", () => {
   const list = JSON.parse(readFileSync(new URL('../api-routes.json', import.meta.url), 'utf8'));
   const { range, text } = loadDocs();
   const used = extractDocRoutes(text);
   assert.ok(used.length > 50, `only ${used.length} routes found`);
   assert.deepEqual(checkRoutes(used, list, range), []);
+  assert.deepEqual(routesOnRemovedLines(text, list), [], 'a current route is named on a "removed in API" line, where it is not checked: move it to its own line');
 });
