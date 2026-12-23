@@ -1,6 +1,7 @@
 ---
 name: refhub-skill
 description: Use when an agent needs to interact with RefHub — reading, writing, importing, searching, exporting, or auditing vault content; enriching publication metadata from Semantic Scholar; uploading PDFs to Google Drive; or managing vaults and API keys. Covers the full API surface across both auth modes (API key for data routes, session JWT for management routes).
+api: ">=3.7.0 <4"
 ---
 
 ## Execution layer

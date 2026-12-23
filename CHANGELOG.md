@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.0.1] - 2026-12-23
+
+### Added
+- API drift check (refhub-io/refhub.io#445). `SKILL.md`'s frontmatter declares the API versions the skill was written for (`api: ">=3.7.0 <4"`), and `api-routes.json` pins the API's route list (`GET /api/v1/routes`, API 3.7.0+).
+  - `scripts/check-routes.mjs` checks every route that `SKILL.md`, `docs/api-mapping.md`, `docs/spec.md` and `AGENTS.md` name in backticks against the list. It fails on a missing or deprecated route, or an unsupported API version.
+  - The repo's first CI (`.github/workflows/ci.yml`) runs it, with its tests, on every PR.
+  - The daily `API drift` workflow runs it against the live API and opens (or comments on) an issue when a route the docs name changed.
+- All three manifests are 3.0.1.
+
 ## [3.0.0] - 2026-12-19
 
 ### Changed

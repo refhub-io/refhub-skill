@@ -53,6 +53,21 @@ python -m json.tool .agents/plugins/marketplace.json >/dev/null
 
 When the local toolchain supports it, smoke-test plugin/skill discovery in the target harness before merging.
 
+Every route the docs name in backticks (`` `GET /vaults/:vaultId` ``, with or without `/api/v1`) is checked against the API's route list. CI runs these, and so can you (Node 20+, no install):
+
+```sh
+node --test scripts/check-routes.test.mjs   # the check's own tests
+node scripts/check-routes.mjs               # the docs against the pinned list, api-routes.json
+node scripts/check-routes.mjs --live        # the docs against the live API
+```
+
+- A route the API doesn't have, or has marked deprecated, fails the check. Fix the doc.
+- When documenting new routes, re-pin first with `node scripts/check-routes.mjs --pin`.
+- `GET/POST /path` and `/path/a|b` are read as every combination.
+- A line that says a route was `removed in API` is skipped, so removed routes can still be documented.
+- `SKILL.md`'s frontmatter `api:` names the API versions the skill supports. Update it when the API moves to a new major version.
+- The daily `API drift` workflow runs `--live` and opens an issue when something the docs name changed.
+
 ## Changelog and semver
 
 Keep `CHANGELOG.md` current in the same PR as the shipped change. The file uses Keep a Changelog and Semantic Versioning.
