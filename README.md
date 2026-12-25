@@ -26,7 +26,9 @@ with a scoped refhub api key for normal runtime work, an agent can:
 
 ```
 skills/refhub-skill/SKILL.md  ← skill entry point
-AGENTS.md                      ← instructions for cursor, windsurf, pi, and other generic harnesses
+prompts/refhub.md              ← pi's `/refhub <command>`
+package.json                   ← pi package manifest (`pi install git:github.com/refhub-io/refhub-skill`)
+AGENTS.md                      ← instructions for cursor, windsurf, and other generic harnesses
 .claude-plugin/                ← Claude Code plugin + self-hosted marketplace manifest
 .codex-plugin/                 ← Codex plugin manifest
 .agents/plugins/marketplace.json ← self-hosted Codex marketplace manifest
@@ -134,7 +136,22 @@ curl -o ~/.config/opencode/skills/refhub-skill/SKILL.md \
 
 restart opencode to load the skill.
 
-### cursor, windsurf, pi, and other generic harnesses
+### pi
+
+```sh
+pi install git:github.com/refhub-io/refhub-skill
+```
+
+add `-l` to install it for the current project only. then, in pi:
+
+```text
+/refhub list my vaults
+/refhub add 10.1145/3313831.3376145 to my reading vault
+```
+
+`/refhub <what to do>` loads the skill and runs your request. pi also picks the skill on its own when you ask about refhub, and `/skill:refhub-skill` loads it directly. installed from git, no npm package needed: `package.json` points pi at `skills/` and `prompts/`.
+
+### cursor, windsurf, and other generic harnesses
 
 copy `AGENTS.md` to your project root:
 
