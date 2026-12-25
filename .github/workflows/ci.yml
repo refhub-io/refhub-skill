@@ -20,5 +20,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --test scripts/check-routes.test.mjs scripts/pi-package.test.mjs
+      - run: node --test scripts/check-routes.test.mjs scripts/pi-package.test.mjs scripts/refhub-command.test.mjs
       - run: node scripts/check-routes.mjs

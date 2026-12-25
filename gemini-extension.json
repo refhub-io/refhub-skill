@@ -1,0 +1,5 @@
+{
+  "name": "refhub-skill",
+  "version": "3.2.0",
+  "description": "Operate refhub through its public API; /refhub <request>, /refhub paper <request>"
+}

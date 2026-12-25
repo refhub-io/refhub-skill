@@ -26,7 +26,11 @@ with a scoped refhub api key for normal runtime work, an agent can:
 
 ```
 skills/refhub-skill/SKILL.md  ← skill entry point
-prompts/refhub.md              ← pi's `/refhub <command>`
+skills/refhub/SKILL.md         ← `/refhub` (claude code) and `$refhub` (codex): routes `paper …` to refhub-paper-drafter
+prompts/refhub.md              ← pi's `/refhub`
+commands/refhub.toml           ← gemini cli's `/refhub` (with gemini-extension.json)
+opencode/commands/refhub.md    ← opencode's `/refhub`
+scripts/refhub-command.md      ← the routing text all of the above are built from (scripts/build-commands.mjs)
 package.json                   ← pi package manifest (`pi install git:github.com/refhub-io/refhub-skill`)
 AGENTS.md                      ← instructions for cursor, windsurf, and other generic harnesses
 .claude-plugin/                ← Claude Code plugin + self-hosted marketplace manifest
@@ -81,6 +85,17 @@ the cli covers all data routes plus `enrich` and `pdf upload`. for other managem
 
 ## // install
 
+### the `/refhub` command
+
+one command in every harness: `/refhub <what to do>` works with your vaults through refhub-skill, and `/refhub paper <what to do>` drafts or reviews a paper with [refhub-paper-drafter](https://github.com/refhub-io/refhub-paper-drafter) (install that too).
+
+| harness | type |
+|---|---|
+| claude code, pi, gemini cli, opencode | `/refhub list my vaults` · `/refhub paper draft an intro from ./notes` |
+| codex | `$refhub list my vaults` · `$refhub paper …` (codex plugins can't add slash commands; `$` mentions a skill) |
+
+the routing text is written once (`scripts/refhub-command.md`) and `node scripts/build-commands.mjs` writes each harness's copy.
+
 ### claude code
 
 ```sh
@@ -88,7 +103,7 @@ claude plugin marketplace add https://github.com/refhub-io/refhub-skill
 claude plugin install refhub-skill@refhub-skill
 ```
 
-available in the next session. automatically invoked when you ask claude to work with refhub vaults or papers.
+available in the next session. automatically invoked when you ask claude to work with refhub vaults or papers, or run `/refhub <what to do>` / `/refhub paper <what to do>` (also listed as `/refhub-skill:refhub`).
 
 Why the explicit HTTPS URL: `claude plugin marketplace add refhub-io/refhub-skill` uses GitHub shorthand and Claude clones it over SSH (`git@github.com:...`), which fails on machines without a GitHub SSH key. The HTTPS repo URL avoids that while keeping the normal Claude marketplace flow.
 
@@ -116,25 +131,27 @@ this repo already ships its own `.agents/plugins/marketplace.json`, so cloning i
 }
 ```
 
-manifest: `.codex-plugin/plugin.json`
+manifest: `.codex-plugin/plugin.json`. run it with `$refhub <what to do>` or `$refhub paper <what to do>`.
 
 ### gemini cli
 
 ```sh
-mkdir -p ~/.gemini/skills/refhub-skill
-curl -o ~/.gemini/skills/refhub-skill/SKILL.md \
-  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/skills/refhub-skill/SKILL.md
+gemini extensions install https://github.com/refhub-io/refhub-skill
 ```
+
+the extension (`gemini-extension.json`) brings the skills and `/refhub` (`commands/refhub.toml`).
 
 ### opencode
 
 ```sh
-mkdir -p ~/.config/opencode/skills/refhub-skill
+mkdir -p ~/.config/opencode/skills/refhub-skill ~/.config/opencode/commands
 curl -o ~/.config/opencode/skills/refhub-skill/SKILL.md \
   https://raw.githubusercontent.com/refhub-io/refhub-skill/main/skills/refhub-skill/SKILL.md
+curl -o ~/.config/opencode/commands/refhub.md \
+  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/opencode/commands/refhub.md
 ```
 
-restart opencode to load the skill.
+restart opencode to load the skill and `/refhub`.
 
 ### pi
 
@@ -147,9 +164,10 @@ add `-l` to install it for the current project only. then, in pi:
 ```text
 /refhub list my vaults
 /refhub add 10.1145/3313831.3376145 to my reading vault
+/refhub paper review my draft in ./paper
 ```
 
-`/refhub <what to do>` loads the skill and runs your request. pi also picks the skill on its own when you ask about refhub, and `/skill:refhub-skill` loads it directly. installed from git, no npm package needed: `package.json` points pi at `skills/` and `prompts/`.
+`/refhub <what to do>` loads the skill and runs your request; `/refhub paper …` goes to refhub-paper-drafter. pi also picks the skill on its own when you ask about refhub, and `/skill:refhub-skill` loads it directly. installed from git, no npm package needed: `package.json` points pi at `skills/` and `prompts/`.
 
 ### cursor, windsurf, and other generic harnesses
 

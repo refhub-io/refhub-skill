@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.2.0] - 2026-12-25
+
+### Added
+- **`/refhub paper <request>` in every harness**, next to `/refhub <request>`: `paper …` goes to `refhub-paper-drafter`, anything else to `refhub-skill`.
+  - Claude Code: `/refhub` (also listed as `/refhub-skill:refhub`), from the new `skills/refhub` routing skill (user-invoked only).
+  - Codex: `$refhub …`, the same skill; Codex plugins can't add slash commands.
+  - Pi: `prompts/refhub.md`, plus `/skill:refhub`.
+  - Gemini CLI: `gemini extensions install https://github.com/refhub-io/refhub-skill` (`gemini-extension.json`, `commands/refhub.toml`).
+  - OpenCode: `opencode/commands/refhub.md`, copied into its commands folder.
+- The routing text is written once (`scripts/refhub-command.md`); `scripts/build-commands.mjs` writes every copy, and `scripts/refhub-command.test.mjs` (in CI) fails if a copy differs, if a frontmatter wouldn't parse, or if a manifest's version is out of step.
+
 ## [3.1.0] - 2026-12-25
 
 ### Added

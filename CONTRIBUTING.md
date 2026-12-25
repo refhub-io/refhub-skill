@@ -68,6 +68,10 @@ node scripts/check-routes.mjs --live        # the docs against the live API
 - `SKILL.md`'s frontmatter `api:` names the API versions the skill supports. Update it when the API moves to a new major version.
 - The daily `API drift` workflow runs `--live` and opens an issue when something the docs name changed.
 
+## The `/refhub` command
+
+`/refhub` exists once per harness (`skills/refhub/SKILL.md`, `prompts/refhub.md`, `commands/refhub.toml`, `opencode/commands/refhub.md`). Edit the routing text in `scripts/refhub-command.md`, then run `node scripts/build-commands.mjs`; `node --test scripts/` fails if a copy is out of date.
+
 ## Changelog and semver
 
 Keep `CHANGELOG.md` current in the same PR as the shipped change. The file uses Keep a Changelog and Semantic Versioning.
