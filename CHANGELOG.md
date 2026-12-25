@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.1.0] - 2026-12-25
+
+### Added
+- **Pi support.** `pi install git:github.com/refhub-io/refhub-skill` installs the skill in [Pi](https://pi.dev), from git, without an npm package: `package.json` declares a Pi package that loads `skills/` and `prompts/`.
+- **`/refhub <command>` in Pi** (`prompts/refhub.md`): loads `refhub-skill` and runs the request, e.g. `/refhub list my vaults`. A request to draft or review a paper goes to `refhub-paper-drafter` when that skill is installed.
+- `scripts/pi-package.test.mjs` checks the Pi manifest and the prompt, and that `package.json` and every plugin manifest carry the same version; CI runs it.
+
 ## [3.0.2] - 2026-12-23
 
 ### Fixed

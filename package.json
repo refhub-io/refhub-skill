@@ -1,0 +1,14 @@
+{
+  "name": "refhub-skill",
+  "version": "3.1.0",
+  "description": "Agent skill for operating refhub through its public API v2 - manage vaults, items, tags, relations, imports, search, export, and audit logs",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "repository": { "type": "git", "url": "https://github.com/refhub-io/refhub-skill.git" },
+  "homepage": "https://github.com/refhub-io/refhub-skill",
+  "keywords": ["pi-package", "refhub", "agent-skill", "references", "research"],
+  "pi": {
+    "skills": ["./skills"],
+    "prompts": ["./prompts/*.md"]
+  }
+}
