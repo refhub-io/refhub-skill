@@ -29,7 +29,6 @@ test('each copy passes the request the way its harness does', () => {
   const expect = {
     'skills/refhub/SKILL.md': '$ARGUMENTS',          // Claude Code /refhub, Codex $refhub, Pi /skill:refhub
     'prompts/refhub.md': '$@',                       // Pi /refhub
-    'commands/refhub.toml': '{{args}}',              // Gemini CLI extension /refhub
     'opencode/commands/refhub.md': '$ARGUMENTS',     // OpenCode /refhub (copied into its commands folder)
   };
   assert.deepEqual(Object.keys(outputs).sort(), Object.keys(expect).sort());
@@ -48,11 +47,15 @@ test('the refhub skill is only run when asked for (the model loads refhub-skill 
   assert.match(skill, /^---\nname: refhub\ndescription: .+\nargument-hint: .+\ndisable-model-invocation: true\n---\n/);
 });
 
-test('Claude Code and Codex load the refhub skill; Gemini loads the extension', () => {
+test('Claude Code and Codex load the refhub skill', () => {
   const claude = JSON.parse(read('.claude-plugin/plugin.json'));
   assert.ok(claude.skills.includes('./skills/refhub'), 'claude plugin lists ./skills/refhub');
   assert.equal(JSON.parse(read('.codex-plugin/plugin.json')).skills, './skills/');
-  const gemini = JSON.parse(read('gemini-extension.json'));
-  assert.equal(gemini.name, 'refhub-skill');
-  assert.equal(gemini.version, JSON.parse(read('package.json')).version);
+});
+
+test('the README lists Claude Code, Codex, Pi and OpenCode, and every other harness under one generic section', () => {
+  const readme = read('README.md');
+  const harnesses = [...readme.matchAll(/^### (.+)$/gm)].map((m) => m[1]).filter((h) => !h.startsWith('the `/refhub`'));
+  assert.deepEqual(harnesses, ['claude code', 'codex', 'pi', 'opencode', 'other harnesses']);
+  assert.match(readme, /open a pull request/);
 });

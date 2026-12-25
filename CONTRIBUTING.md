@@ -70,7 +70,7 @@ node scripts/check-routes.mjs --live        # the docs against the live API
 
 ## The `/refhub` command
 
-`/refhub` exists once per harness (`skills/refhub/SKILL.md`, `prompts/refhub.md`, `commands/refhub.toml`, `opencode/commands/refhub.md`). Edit the routing text in `scripts/refhub-command.md`, then run `node scripts/build-commands.mjs`; `node --test scripts/` fails if a copy is out of date.
+`/refhub` exists once per harness (`skills/refhub/SKILL.md`, `prompts/refhub.md`, `opencode/commands/refhub.md`). Edit the routing text in `scripts/refhub-command.md`, then run `node scripts/build-commands.mjs`; `node --test scripts/` fails if a copy is out of date.
 
 ## Changelog and semver
 

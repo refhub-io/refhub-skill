@@ -17,8 +17,6 @@ export function outputs() {
     'skills/refhub/SKILL.md': `---\nname: refhub\ndescription: ${JSON.stringify(DESCRIPTION)}\nargument-hint: "${HINT}"\ndisable-model-invocation: true\n---\n${withRequest('$ARGUMENTS')}\n\nIf the request line above is empty or still a placeholder, take the request from the message that invoked this skill.\n`,
     // Pi (/refhub)
     'prompts/refhub.md': `---\ndescription: ${JSON.stringify(DESCRIPTION)}\nargument-hint: "${HINT}"\n---\n${withRequest('$@')}\n`,
-    // Gemini CLI extension (/refhub)
-    'commands/refhub.toml': `description = ${JSON.stringify(DESCRIPTION)}\nprompt = """\n${withRequest('{{args}}')}\n"""\n`,
     // OpenCode (/refhub): copied into ~/.config/opencode/commands/ or .opencode/commands/
     'opencode/commands/refhub.md': `---\ndescription: ${JSON.stringify(DESCRIPTION)}\n---\n${withRequest('$ARGUMENTS')}\n`,
   };

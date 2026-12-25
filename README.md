@@ -28,11 +28,10 @@ with a scoped refhub api key for normal runtime work, an agent can:
 skills/refhub-skill/SKILL.md  ← skill entry point
 skills/refhub/SKILL.md         ← `/refhub` (claude code) and `$refhub` (codex): routes `paper …` to refhub-paper-drafter
 prompts/refhub.md              ← pi's `/refhub`
-commands/refhub.toml           ← gemini cli's `/refhub` (with gemini-extension.json)
 opencode/commands/refhub.md    ← opencode's `/refhub`
 scripts/refhub-command.md      ← the routing text all of the above are built from (scripts/build-commands.mjs)
 package.json                   ← pi package manifest (`pi install git:github.com/refhub-io/refhub-skill`)
-AGENTS.md                      ← instructions for cursor, windsurf, and other generic harnesses
+AGENTS.md                      ← instructions for other harnesses
 .claude-plugin/                ← Claude Code plugin + self-hosted marketplace manifest
 .codex-plugin/                 ← Codex plugin manifest
 .agents/plugins/marketplace.json ← self-hosted Codex marketplace manifest
@@ -87,11 +86,11 @@ the cli covers all data routes plus `enrich` and `pdf upload`. for other managem
 
 ### the `/refhub` command
 
-one command in every harness: `/refhub <what to do>` works with your vaults through refhub-skill, and `/refhub paper <what to do>` drafts or reviews a paper with [refhub-paper-drafter](https://github.com/refhub-io/refhub-paper-drafter) (install that too).
+one command in claude code, codex, pi and opencode: `/refhub <what to do>` works with your vaults through refhub-skill, and `/refhub paper <what to do>` drafts or reviews a paper with [refhub-paper-drafter](https://github.com/refhub-io/refhub-paper-drafter) (install that too).
 
 | harness | type |
 |---|---|
-| claude code, pi, gemini cli, opencode | `/refhub list my vaults` · `/refhub paper draft an intro from ./notes` |
+| claude code, pi, opencode | `/refhub list my vaults` · `/refhub paper draft an intro from ./notes` |
 | codex | `$refhub list my vaults` · `$refhub paper …` (codex plugins can't add slash commands; `$` mentions a skill) |
 
 the routing text is written once (`scripts/refhub-command.md`) and `node scripts/build-commands.mjs` writes each harness's copy.
@@ -133,26 +132,6 @@ this repo already ships its own `.agents/plugins/marketplace.json`, so cloning i
 
 manifest: `.codex-plugin/plugin.json`. run it with `$refhub <what to do>` or `$refhub paper <what to do>`.
 
-### gemini cli
-
-```sh
-gemini extensions install https://github.com/refhub-io/refhub-skill
-```
-
-the extension (`gemini-extension.json`) brings the skills and `/refhub` (`commands/refhub.toml`).
-
-### opencode
-
-```sh
-mkdir -p ~/.config/opencode/skills/refhub-skill ~/.config/opencode/commands
-curl -o ~/.config/opencode/skills/refhub-skill/SKILL.md \
-  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/skills/refhub-skill/SKILL.md
-curl -o ~/.config/opencode/commands/refhub.md \
-  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/opencode/commands/refhub.md
-```
-
-restart opencode to load the skill and `/refhub`.
-
 ### pi
 
 ```sh
@@ -169,15 +148,29 @@ add `-l` to install it for the current project only. then, in pi:
 
 `/refhub <what to do>` loads the skill and runs your request; `/refhub paper …` goes to refhub-paper-drafter. pi also picks the skill on its own when you ask about refhub, and `/skill:refhub-skill` loads it directly. installed from git, no npm package needed: `package.json` points pi at `skills/` and `prompts/`.
 
-### cursor, windsurf, and other generic harnesses
-
-copy `AGENTS.md` to your project root:
+### opencode
 
 ```sh
-curl -O https://raw.githubusercontent.com/refhub-io/refhub-skill/main/AGENTS.md
+mkdir -p ~/.config/opencode/skills/refhub-skill ~/.config/opencode/commands
+curl -o ~/.config/opencode/skills/refhub-skill/SKILL.md \
+  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/skills/refhub-skill/SKILL.md
+curl -o ~/.config/opencode/commands/refhub.md \
+  https://raw.githubusercontent.com/refhub-io/refhub-skill/main/opencode/commands/refhub.md
 ```
 
-or add it globally via your agent's rules/settings ui.
+restart opencode to load the skill and `/refhub`.
+
+### other harnesses
+
+anything else (cursor, windsurf, copilot, gemini, …) gets the generic setup, which should work in any agent that reads instructions or [agent skills](https://agentskills.io):
+
+- `AGENTS.md`: copy it to your project root, or add it through your agent's rules/settings ui:
+  ```sh
+  curl -O https://raw.githubusercontent.com/refhub-io/refhub-skill/main/AGENTS.md
+  ```
+- `skills/refhub-skill/SKILL.md`: copy the folder into your agent's skills folder if it reads agent skills (many also read `~/.agents/skills/`).
+
+using a harness you'd like supported properly, with its own install and `/refhub` command? open a pull request.
 
 ## // keep the api key out of chat
 
