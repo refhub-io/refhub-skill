@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.2.3] - 2026-12-26
+
+### Changed
+- **The API drift check checks fields, not just routes** (refhub-io/.netlify#101). `scripts/check-routes.mjs` reads the API's OpenAPI description (`GET /api/v1/openapi.json`, pinned as `api-openapi.json`; `api-routes.json` is gone).
+  - Besides routes (present, not deprecated) and the version range, it checks that every **query param** the docs give a route (`?q=&author=`) and every **body field** (`{ name, color? }` after a POST, PUT or PATCH route) is one the route takes.
+  - It also reads the route lines in the docs' code blocks, which it used to skip.
+  - Today that's 394 route mentions, 22 documented query lists and 55 documented bodies; all match API 3.20.1. No dependencies added; CI and the daily workflow are unchanged apart from their wording.
+
 ## [3.2.2] - 2026-12-26
 
 ### Changed

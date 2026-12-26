@@ -1,6 +1,6 @@
 {
   "name": "refhub-skill",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "description": "Agent skill for operating refhub through its public API v2 - manage vaults, items, tags, relations, imports, search, export, and audit logs",
   "private": true,
   "license": "GPL-3.0-only",

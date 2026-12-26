@@ -57,7 +57,7 @@ Every route the docs name in backticks (`` `GET /vaults/:vaultId` ``, with or wi
 
 ```sh
 node --test scripts/check-routes.test.mjs   # the check's own tests
-node scripts/check-routes.mjs               # the docs against the pinned list, api-routes.json
+node scripts/check-routes.mjs               # the docs' routes, query params and fields against the pinned description, api-openapi.json
 node scripts/check-routes.mjs --live        # the docs against the live API
 ```
 
