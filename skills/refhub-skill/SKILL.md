@@ -394,8 +394,8 @@ All require `vaults:read` + viewer.
 
 **Search items:** `GET /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=`
 - `per_page` default 25, max 100
-- `q` is a case-insensitive substring match on title and abstract (not authors or DOI)
-- `author` matches one author's full name exactly, as stored (`author=Jane Doe`, not `Doe`); `doi` matches the DOI ignoring case and any `https://doi.org/` or `doi:` prefix (API 2.18.0+; before, the stored value exactly)
+- `q` matches papers with every word (filler words ignored, parts of words match) in title, abstract, venue, authors or keywords; with no paper having all words, those with the most come first
+- `author` matches part of one author's name, any case and word order, accents ignored (`doe`, `jane doe` and `Doe Jane` find "Doe, Jane"; API 3.17.1+, before: the full name exactly); `doi` matches the DOI ignoring case and any `https://doi.org/` or `doi:` prefix (API 2.18.0+; before, the stored value exactly)
 
 **Stats:** `GET /vaults/:vaultId/stats`
 - Returns `{ vault_id, item_count, tag_count, relation_count }`

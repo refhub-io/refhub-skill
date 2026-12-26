@@ -225,7 +225,7 @@ Notes:
 ### Search, stats, sync
 
 ```
-GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: title/abstract substring; author: exact; doi: ignores case and doi.org/doi: prefix, API 2.18.0+ (vaults:read)
+GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: every word in title/abstract/venue/authors/keywords (parts of words match), best first; author: part of one author's name, any case/order (API 3.17.1+); doi: ignores case and doi.org/doi: prefix, API 2.18.0+ (vaults:read)
 GET    /vaults/:vaultId/stats               # { vault_id, item_count, tag_count, relation_count } (vaults:read)
 GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp; paged (page, per_page ≤ 1000, meta.total) since API 3.16.0 (vaults:read)
 ```

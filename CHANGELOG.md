@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.2.2] - 2026-12-26
+
+### Changed
+- Search docs: `author` matches part of a name in any case and order (API 3.17.1, refhub-io/.netlify#133); `q` described as the word search it has been since API 3.9.0.
+
 ## [3.2.1] - 2026-12-26
 
 ### Changed
