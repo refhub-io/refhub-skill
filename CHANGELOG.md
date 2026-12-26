@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.2.4] - 2026-12-26
+
+### Fixed
+- **`docs/spec.md` brought up to API 3.20** (missed in 3.2.1, found by a docs drift audit):
+  - vault create and update fields: update takes `visibility`, no longer "use the visibility endpoint";
+  - share `name`; relation moves; upsert's per-item title errors, `tag_ids` and curation fields;
+  - search: `q` as the word search, `author` as the partial match, the default page size is 25, not 20;
+  - the changes feed's paging; inbox accept's `item`, and merge, reject and postpone answering with the whole item;
+  - the input errors (`unknown_field`, `invalid_<thing>_id`).
+
 ## [3.2.3] - 2026-12-26
 
 ### Changed

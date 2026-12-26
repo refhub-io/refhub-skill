@@ -172,7 +172,7 @@ Intent: set up a workspace for an automation task.
 
 Endpoint: `POST /api/v1/vaults`
 
-Requires `vaults:admin`. Body: `{ name, description?, color?, visibility?, category?, abstract? }`. Visibility defaults to `private`.
+Requires `vaults:admin`. Body: `{ name, description?, color?, visibility?, public_slug?, category?, abstract?, bibbi_allowed? }`. Visibility defaults to `private`; `public` needs a `public_slug`. `category`, `abstract` and `bibbi_allowed` are saved since API 3.13.0.
 
 ### 7.4 Update vault
 
@@ -180,7 +180,7 @@ Intent: revise vault metadata.
 
 Endpoint: `PATCH /api/v1/vaults/:vaultId`
 
-Requires `vaults:admin` + owner permission. Accepts any subset of `{ name, description, color, category, abstract }`. Does not accept `visibility` — use the visibility endpoint for that.
+Requires `vaults:admin` + owner permission. Accepts any subset of `{ name, description, color, category, abstract, visibility, public_slug, bibbi_allowed }` (API 3.13.0+); `visibility` and `public_slug` follow the visibility endpoint's rules (`public` needs a slug, `private` clears it). A fetched vault can be sent back whole: its read-only fields are accepted and ignored.
 
 ### 7.5 Delete vault
 
@@ -207,7 +207,7 @@ Intent: add or modify collaborators on a vault.
 
 Endpoints: `GET/POST /api/v1/vaults/:vaultId/shares`, `PATCH/DELETE /api/v1/vaults/:vaultId/shares/:shareId`
 
-List requires `vaults:read` + viewer. All mutations require `vaults:admin` + owner. Valid roles: `viewer`, `editor`. `POST` body: `{ email, role, name? }` — `email` is required. DELETE returns `200 { data: { id } }`.
+List requires `vaults:read` + viewer. All mutations require `vaults:admin` + owner. Valid roles: `viewer`, `editor`. `POST` body: `{ email, role, name? }` — `email` is required. `PATCH` body: `{ role?, name? }`, at least one (`name` since API 3.13.0). DELETE returns `200 { data: { id } }`.
 
 ### 7.8 Add items
 
@@ -243,7 +243,7 @@ Intent: idempotently import a set of references.
 
 Endpoint: `POST /api/v1/vaults/:vaultId/items/upsert`
 
-Body: `{ items: [...], idempotency_key?: string }`. Match strategy: DOI first, then `bibtex_key` — items with neither are always created. Response: `{ data: { created: [...], updated: [...], errors: [...] } }`. If `idempotency_key` was seen within **5 minutes**, returns the cached result without re-executing.
+Body: `{ items: [...], idempotency_key?: string }`. Match strategy: DOI first, then `bibtex_key` — items with neither are always created. An item without a usable title is reported in `errors`; the rest still go in. `tag_ids` is applied (API 3.13.0+): a created item gets those tags, an updated one has its tags replaced. The owner-only curation fields are accepted too. Response: `{ data: { created: [...], updated: [...], errors: [...] } }`, each item complete (with `tag_ids`, `drive_pdf_url`). If `idempotency_key` was seen within **5 minutes**, returns the cached result without re-executing.
 
 ### 7.12 Import preview (dry-run)
 
@@ -303,7 +303,7 @@ Intent: make item relationships independently manageable.
 
 Endpoints: `GET/POST /api/v1/vaults/:vaultId/relations`, `PATCH/DELETE /api/v1/vaults/:vaultId/relations/:relationId`
 
-List supports `?type=` query param only. Create: two items have at most one relation in each direction, whatever its type; creating another answers `409 relation_exists` with the existing `relation_id` and `relation_type` in `error.details` (from API 2.17.12; before that, `500 internal_error`). Change the type with `PATCH` instead. The reverse direction is a separate pair. Only `relation_type` is mutable after creation. Delete returns `200 { data: { id } }`.
+List supports `?type=` query param only. Create: two items have at most one relation in each direction, whatever its type; creating another answers `409 relation_exists` with the existing `relation_id` and `relation_type` in `error.details` (from API 2.17.12; before that, `500 internal_error`). Change the type with `PATCH` instead. The reverse direction is a separate pair. `PATCH` takes `relation_type` and/or `publication_id` / `related_publication_id` (API 3.13.0+): a changed paper moves the relation, with create's checks. Delete returns `200 { data: { id } }`.
 
 ### 7.19 Search and filter items
 
@@ -311,7 +311,7 @@ Intent: answer narrow questions without downloading a full vault.
 
 Endpoints: `GET /api/v1/vaults/:vaultId/search` or `GET /api/v1/vaults/:vaultId/items`
 
-Query params: `?q=`, `?author=`, `?year=`, `?doi=`, `?tag=`, `?type=`, `?page=`, `?per_page=` (`limit`/`tag_id` aliases are accepted) (default 20, max 100). Returns paginated items with their `tag_ids`.
+Query params: `?q=`, `?author=`, `?year=`, `?doi=`, `?tag=`, `?type=`, `?page=`, `?per_page=` (`limit`/`tag_id` aliases are accepted) (default 25, max 100). `q` finds papers with every word (filler words ignored, parts of words match) in title, abstract, venue, authors or keywords, best first. `author` matches part of one author's name, any case and order (API 3.17.1+). Returns paginated items, each with its `tag_ids` (API 3.16.0+).
 
 ### 7.20 Vault stats
 
@@ -327,7 +327,7 @@ Intent: detect what changed since last sync without a full vault download.
 
 Endpoint: `GET /api/v1/vaults/:vaultId/changes?since=<ISO timestamp>`
 
-Returns all `vault_publications` where `updated_at > since`.
+Returns the `vault_publications` where `updated_at > since`, oldest first. Paged since API 3.16.0: up to 1,000 a page by default (`page`, `per_page`), with `meta.total`; read the pages until you have `meta.total`.
 
 ### 7.22 Export vault
 
@@ -455,16 +455,16 @@ Response shape depends on `source_type`: a single object for `doi`/`manual`, an 
 Returns only `pending` items, ordered by `sort_order` then `created_at`. Paginated: `limit` defaults to 50, max 200.
 
 **Accept** — `POST /api/v1/inbox/:itemId/accept`, requires `vaults:write` + editor on `vault_id`
-Body: `{ vault_id, tag_ids?: [] }`. Atomically creates the canonical publication, files a copy into the target vault, attaches any given tags, and marks the item `accepted`. Response: `{ data: { vault_publication_id, publication_id } }`. Tag attachment only keeps tags belonging to the target vault (or the caller's own personal tags) — a `tag_id` from a different vault is silently dropped, not an error. This is the one inbox action that creates permanent data — always confirm the target vault with the user before calling it, even when `suggested_vault_id` is set; treat that field only as a candidate to present, never as a decision already made. Vault restriction on the key IS enforced here, against `vault_id`.
+Body: `{ vault_id, tag_ids?: [] }`. Atomically creates the canonical publication, files a copy into the target vault, attaches any given tags, and marks the item `accepted`. Response: `{ data: { vault_publication_id, publication_id, item } }`, `item` being the filed paper, complete (API 3.16.0+). Tag attachment only keeps tags belonging to the target vault (or the caller's own personal tags) — a `tag_id` from a different vault is silently dropped, not an error. This is the one inbox action that creates permanent data — always confirm the target vault with the user before calling it, even when `suggested_vault_id` is set; treat that field only as a candidate to present, never as a decision already made. Vault restriction on the key IS enforced here, against `vault_id`.
 
 **Reject** — `POST /api/v1/inbox/:itemId/reject`, requires `vaults:write`
 Sets `status: "rejected"`. The row is preserved but stops appearing in `list`. No un-reject route exists — warn the user before proceeding.
 
 **Merge** — `POST /api/v1/inbox/:itemId/merge`, requires `vaults:write`
-Files the item as a duplicate of `duplicate_of_publication_id` rather than creating a new publication. Response: `{ data: { id, filed_publication_id } }`. Fails with `409 no_duplicate_target` if the item has no detected duplicate. No un-merge route exists — warn the user before proceeding.
+Files the item as a duplicate of `duplicate_of_publication_id` rather than creating a new publication. Response: the whole inbox item (API 3.16.0+; before, `{ id, filed_publication_id }`). Fails with `409 no_duplicate_target` if the item has no detected duplicate. No un-merge route exists — warn the user before proceeding.
 
 **Postpone** — `POST /api/v1/inbox/:itemId/postpone`, requires `vaults:write`
-Moves the item to the back of the queue (`sort_order` past the current max). Harmless and reversible with another postpone, or by accepting/rejecting the item. Response: `{ data: { id, sort_order } }`.
+Moves the item to the back of the queue (`sort_order` past the current max). Harmless and reversible with another postpone, or by accepting/rejecting the item. Response: the whole inbox item, with its new `sort_order` (API 3.16.0+). Reject also answers with the whole item.
 
 **Delete** — `DELETE /api/v1/inbox/:itemId`, requires `vaults:write`
 Hard delete, regardless of the item's current status. No undo — warn the user before proceeding.
@@ -481,7 +481,7 @@ Categories:
 
 - `auth_error` — missing API key, invalid key format, expired key, revoked key
 - `permission_error` — missing scope, vault access denied, write access denied, wrong vault permission level
-- `input_error` — invalid JSON, invalid item payload, invalid tag IDs, unsupported export format, unknown relation type
+- `input_error` — invalid JSON, invalid item payload, invalid tag IDs, unsupported export format, unknown relation type; and since API 3.14.0–3.20.0 every route checks its input: `unknown_field` (a field the route doesn't take, named in `error.details.fields`), `invalid_<thing>_id` (a malformed id), or the field's own code with `details.fields`. Fix the named field rather than resending unchanged
 - `not_found` — vault not found, item not found, tag not found, relation not found, route not found
 
 Every surfaced error should keep:
