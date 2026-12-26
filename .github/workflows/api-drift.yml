@@ -1,6 +1,7 @@
-# Daily: are the routes the skill describes still on the live API's route list (GET /api/v1/routes), not
-# deprecated, at a version the skill supports? On drift, opens an issue, or comments on the open one
-# (refhub-io/refhub.io#445). If the list can't be fetched, the job fails without an issue.
+# Daily: are the routes, query params and body fields the skill describes still in the live API's
+# OpenAPI description (GET /api/v1/openapi.json), not deprecated, at a version the skill supports? On
+# drift, opens an issue, or comments on the open one (refhub-io/refhub.io#445, refhub-io/.netlify#101).
+# If the description can't be fetched, the job fails without an issue.
 name: API drift
 
 on:
@@ -37,10 +38,10 @@ jobs:
         if: steps.drift.outputs.code == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: 'API drift: routes the skill describes changed'
+          TITLE: 'API drift: what the skill describes changed'
         run: |
           {
-            echo "The daily check found routes the skill describes that changed on the live API ($(date -u +%F))."
+            echo "The daily check found routes, query params or fields the skill describes that changed on the live API ($(date -u +%F))."
             echo
             echo '```'
             cat drift.txt
