@@ -234,7 +234,7 @@ A staging area for captured papers before they're filed into a vault. Unlike eve
 **Accept** — `vaults:write` + editor on the **target** vault
 1. Always confirm the target `vault_id` with the user before accepting, even when `suggested_vault_id` is set on the item — treat that field only as a candidate to present, never as a decision already made. This is the one inbox action that creates permanent data rather than discarding or reordering it.
 2. `POST /inbox/:itemId/accept` with `{ vault_id, tag_ids?: [] }`
-3. Atomically creates the canonical publication, files a copy into the target vault, attaches any given tags, and marks the inbox item `accepted` — response: `{ data: { vault_publication_id, publication_id } }`
+3. Atomically creates the canonical publication, files a copy into the target vault, attaches any given tags, and marks the inbox item `accepted` — response: `{ data: { vault_publication_id, publication_id, item } }`, where `item` is the filed paper with every field, its `tag_ids` included (API 3.16.0+; older APIs send only the two ids). Reject, merge and postpone answer with the whole inbox item
 4. The RPC behind this only attaches tags belonging to the target vault (or the caller's own personal, non-vault-scoped tags) — a `tag_id` from a different vault is silently dropped, not an error. Resolve tag ids against the target vault before calling if completeness matters.
 5. `404 inbox_item_not_found` if the item doesn't exist or isn't yours; `409 item_not_pending` if it's already been accepted, rejected, or merged
 6. If the key is vault-restricted, the restriction is enforced here against `vault_id` exactly like any other vault write — even though list/capture/reject/merge/postpone/delete above ignore vault restriction entirely, since there's no vault to check until this call
@@ -401,7 +401,8 @@ All require `vaults:read` + viewer.
 - Returns `{ vault_id, item_count, tag_count, relation_count }`
 
 **Incremental sync:** `GET /vaults/:vaultId/changes?since=<ISO timestamp>`
-- Returns all items where `updated_at > since`
+- Returns the items where `updated_at > since`, oldest change first
+- Paged since API 3.16.0: up to 1,000 a page by default (`page`, `per_page`), with `meta.total`. Keep reading pages until you have `meta.total` items; under 1,000 changes it all comes in one answer
 - Use this instead of a full vault read when only detecting changes
 
 ---

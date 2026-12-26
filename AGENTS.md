@@ -154,7 +154,7 @@ DELETE /inbox/:itemId            # hard delete regardless of status — no undo 
 Notes:
 - capture body by source: `{ source_type: "doi", source_ref: "<doi>" }` · `{ source_type: "bibtex", source_ref: "<bibtex string>" }` (bulk — one item per entry, response `data` is an array) · `{ source_type: "manual", parsed_fields: { title } }`
 - bibtex capture saves each entry on its own: failed entries come back in a top-level `errors` array (`{ index, source_ref, error }`) next to the created items in `data`; retry only those entries, never the whole batch (no idempotency key)
-- `accept` response: `{ data: { vault_publication_id, publication_id } }`; atomically creates the publication, files it into the vault, attaches tags, marks the item accepted — but only attaches tags belonging to the target vault (or the caller's own personal tags); a tag from a different vault is silently dropped, not an error
+- `accept` response: `{ data: { vault_publication_id, publication_id, item } }` (`item`: the filed paper, complete, API 3.16.0+); atomically creates the publication, files it into the vault, attaches tags, marks the item accepted — but only attaches tags belonging to the target vault (or the caller's own personal tags); a tag from a different vault is silently dropped, not an error
 - always confirm the target `vault_id` with the user before calling accept, even when `suggested_vault_id` is set — treat it only as a candidate to present, never as a default to act on
 - `merge` only works when the item already has `duplicate_of_publication_id` set — otherwise `409 no_duplicate_target`
 - `accept`/`reject`/`merge`/`postpone` all return `409 item_not_pending` once the item is no longer `pending`
@@ -227,7 +227,7 @@ Notes:
 ```
 GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: title/abstract substring; author: exact; doi: ignores case and doi.org/doi: prefix, API 2.18.0+ (vaults:read)
 GET    /vaults/:vaultId/stats               # { vault_id, item_count, tag_count, relation_count } (vaults:read)
-GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp (vaults:read)
+GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp; paged (page, per_page ≤ 1000, meta.total) since API 3.16.0 (vaults:read)
 ```
 
 - `per_page` default 25, max 100
