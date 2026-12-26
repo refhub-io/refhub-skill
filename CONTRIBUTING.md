@@ -19,9 +19,8 @@ Before changing behavior, read:
 
 - `AGENTS.md`
 - `SKILL.md`
-- `docs/spec.md`
-- `docs/api-mapping.md`
 - `README.md`
+- the API's description, `GET /api/v1/openapi.json` (pinned as `api-openapi.json`)
 
 The public API contract comes from the backend and CLI. Do not document imaginary routes or frontend-only Supabase behavior as public API support.
 
