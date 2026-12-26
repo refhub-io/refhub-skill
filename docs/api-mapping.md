@@ -8,6 +8,7 @@ From `refhub-netlify` (`functions/api-v1.js` + `src/routes/`), the versioned API
 
 - `GET    /api/v1/keys`
 - `POST   /api/v1/keys`
+- `PATCH  /api/v1/keys/:keyId`                         rename / describe only (API 3.13.0+); scopes, expiry, vault limits → 400 immutable_field
 - `POST   /api/v1/keys/:keyId/revoke`
 - `DELETE /api/v1/keys/:keyId`
 - `GET    /api/v1/audit`                                    all audit logs for key owner

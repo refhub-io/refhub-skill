@@ -1,5 +1,5 @@
 {
-  "api_version": "3.7.0",
+  "api_version": "3.15.0",
   "routes": [
     {
       "method": "GET",
@@ -39,6 +39,15 @@
     },
     {
       "method": "GET",
+      "path": "/bibbi/conversations/:conversationId",
+      "auth": [
+        "session"
+      ],
+      "scope": null,
+      "deprecated": null
+    },
+    {
+      "method": "PATCH",
       "path": "/bibbi/conversations/:conversationId",
       "auth": [
         "session"
@@ -290,10 +299,28 @@
       "deprecated": null
     },
     {
+      "method": "PATCH",
+      "path": "/keys/:keyId",
+      "auth": [
+        "session"
+      ],
+      "scope": null,
+      "deprecated": null
+    },
+    {
       "method": "POST",
       "path": "/keys/:keyId/revoke",
       "auth": [
         "session"
+      ],
+      "scope": null,
+      "deprecated": null
+    },
+    {
+      "method": "GET",
+      "path": "/openapi.json",
+      "auth": [
+        "none"
       ],
       "scope": null,
       "deprecated": null
@@ -622,12 +649,39 @@
       "deprecated": null
     },
     {
+      "method": "GET",
+      "path": "/vaults/:vaultId/items/:itemId/pdf/outline",
+      "auth": [
+        "api_key"
+      ],
+      "scope": "vaults:read",
+      "deprecated": null
+    },
+    {
       "method": "POST",
       "path": "/vaults/:vaultId/items/:itemId/pdf/session",
       "auth": [
         "api_key"
       ],
       "scope": "vaults:write",
+      "deprecated": null
+    },
+    {
+      "method": "GET",
+      "path": "/vaults/:vaultId/items/:itemId/pdf/text",
+      "auth": [
+        "api_key"
+      ],
+      "scope": "vaults:read",
+      "deprecated": null
+    },
+    {
+      "method": "GET",
+      "path": "/vaults/:vaultId/items/:itemId/references",
+      "auth": [
+        "api_key"
+      ],
+      "scope": "vaults:read",
       "deprecated": null
     },
     {
