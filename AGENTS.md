@@ -77,6 +77,7 @@ If a credential is missing or has insufficient scope: stop, report clearly, ask 
 ## Guardrails — follow these without exception
 
 - **Never infer `vault_id` from a vault name.** Always call `GET /vaults` and resolve it from the response.
+- **Key management** (session JWT): `GET/POST /keys`, `PATCH /keys/:keyId` (`label`, `description` only, API 3.13.0+), `POST /keys/:keyId/revoke`, `DELETE /keys/:keyId`. Scopes, expiry and vault limits never change — `400 immutable_field`; make a new key.
 - **Use the right auth for the right route.** Management routes (key management, Google Drive link management, global audit) require a session JWT and reject API keys with `401 refhub_api_key_not_supported`. Data routes require an API key.
 - **Never assume a tag exists.** List tags before using `tag_ids` in any write.
 - **Never create tags implicitly during item writes.** Tag creation is a separate step.
@@ -85,7 +86,7 @@ If a credential is missing or has insufficient scope: stop, report clearly, ask 
 - **Never proceed with vault or item deletion without explicit user confirmation.** Both are hard deletes with no undo.
 - **Never accept, reject, merge, or delete an inbox item without confirming with the user first.** `accept` permanently files real data; `reject`, `merge`, and `delete` permanently discard the item — none of the four can be undone. Only `postpone` is harmless.
 - **Never guess a target `vault_id` for inbox accept.** Treat `suggested_vault_id` as a suggestion to confirm, never as a silent default.
-- **Never send `visibility` or `public_slug` in `PATCH /vaults/:vaultId`.** Use the dedicated visibility endpoint.
+- **Never resend a request that answered `400 unknown_field` unchanged.** Fix or drop the field `error.details.fields` names.
 - **`tag_ids` on item update is a full replacement, not an append.** Make this explicit to the user before patching.
 
 ## Supported operations
@@ -95,14 +96,14 @@ If a credential is missing or has insufficient scope: stop, report clearly, ask 
 ```
 GET    /vaults                              # list (vaults:read)
 GET    /vaults/:vaultId                     # read: { vault, permission, publications, tags, publication_tags, publication_relations } (vaults:read)
-POST   /vaults                              # create (vaults:admin)
-PATCH  /vaults/:vaultId                     # update metadata (vaults:admin + owner)
+POST   /vaults                              # create { name, description?, color?, visibility?, public_slug?, category?, abstract?, bibbi_allowed? } (vaults:admin)
+PATCH  /vaults/:vaultId                     # update any of those; visibility follows the visibility route's rules (API 3.13.0+) (vaults:admin + owner)
 DELETE /vaults/:vaultId                     # hard delete — confirm first (vaults:admin + owner)
 POST   /vaults/:vaultId/archive             # permanent, read-only — confirm first, no unarchive (vaults:admin + owner)
 PATCH  /vaults/:vaultId/visibility          # set visibility/slug (vaults:admin + owner)
 GET    /vaults/:vaultId/shares              # list collaborators (vaults:read)
 POST   /vaults/:vaultId/shares              # add collaborator — email required, role: viewer|editor (vaults:admin)
-PATCH  /vaults/:vaultId/shares/:shareId     # update role (vaults:admin)
+PATCH  /vaults/:vaultId/shares/:shareId     # update { role?, name? } (vaults:admin)
 DELETE /vaults/:vaultId/shares/:shareId     # remove collaborator (vaults:admin)
 ```
 
@@ -124,10 +125,12 @@ POST   /vaults/:vaultId/items/import-preview # dry-run upsert — writes nothing
 
 Notes:
 - Each item must include `title`
+- Add and upsert also take the owner-only curation fields (`section_id`, `section_position`, `featured`, `featured_note`), API 3.13.0+
 - `authors` is a **string array** e.g. `["Smith J", "Doe A"]`, not a plain string
 - `tag_ids` must reference existing vault tags
 - `tag_ids` on update **replaces the full tag set** — not additive
 - Bulk upsert matches on DOI first, then `bibtex_key`; items with neither are always created
+- Upsert applies `tag_ids` since API 3.13.0 (replaces an updated item's tags); older APIs ignored it
 - Pass `idempotency_key` on bulk upsert for safe retries (TTL: 5 minutes)
 - Item delete removes the `vault_publications` row; the underlying `publications` row is preserved
 - `section_id`, `section_position`, `featured`, `featured_note` on item update are vault-local curation fields (grouping/highlighting for the public Codex page) and require **vault owner** access — an editor-scoped key gets `403 insufficient_vault_access` for these specific fields even though it can update every other item field. CLI: `refhub items update <itemId> --vault <id> [--section <sectionId> | --unset-section] [--featured | --unfeature] [--featured-note <text>]`
@@ -151,7 +154,7 @@ DELETE /inbox/:itemId            # hard delete regardless of status — no undo 
 Notes:
 - capture body by source: `{ source_type: "doi", source_ref: "<doi>" }` · `{ source_type: "bibtex", source_ref: "<bibtex string>" }` (bulk — one item per entry, response `data` is an array) · `{ source_type: "manual", parsed_fields: { title } }`
 - bibtex capture saves each entry on its own: failed entries come back in a top-level `errors` array (`{ index, source_ref, error }`) next to the created items in `data`; retry only those entries, never the whole batch (no idempotency key)
-- `accept` response: `{ data: { vault_publication_id, publication_id } }`; atomically creates the publication, files it into the vault, attaches tags, marks the item accepted — but only attaches tags belonging to the target vault (or the caller's own personal tags); a tag from a different vault is silently dropped, not an error
+- `accept` response: `{ data: { vault_publication_id, publication_id, item } }` (`item`: the filed paper, complete, API 3.16.0+); atomically creates the publication, files it into the vault, attaches tags, marks the item accepted — but only attaches tags belonging to the target vault (or the caller's own personal tags); a tag from a different vault is silently dropped, not an error
 - always confirm the target `vault_id` with the user before calling accept, even when `suggested_vault_id` is set — treat it only as a candidate to present, never as a default to act on
 - `merge` only works when the item already has `duplicate_of_publication_id` set — otherwise `409 no_duplicate_target`
 - `accept`/`reject`/`merge`/`postpone` all return `409 item_not_pending` once the item is no longer `pending`
@@ -208,7 +211,7 @@ DELETE /vaults/:vaultId/sections/:sectionId    # delete (vaults:admin + owner)
 ```
 GET    /vaults/:vaultId/relations?type=     # list; only type filter supported (vaults:read)
 POST   /vaults/:vaultId/relations           # create; one per direction per pair: a second → 409 relation_exists (vaults:write)
-PATCH  /vaults/:vaultId/relations/:id       # update relation_type only (vaults:write)
+PATCH  /vaults/:vaultId/relations/:id       # update relation_type and/or move it: publication_id, related_publication_id (API 3.13.0+) (vaults:write)
 DELETE /vaults/:vaultId/relations/:id       # delete (vaults:write)
 ```
 
@@ -224,7 +227,7 @@ Notes:
 ```
 GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: title/abstract substring; author: exact; doi: ignores case and doi.org/doi: prefix, API 2.18.0+ (vaults:read)
 GET    /vaults/:vaultId/stats               # { vault_id, item_count, tag_count, relation_count } (vaults:read)
-GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp (vaults:read)
+GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp; paged (page, per_page ≤ 1000, meta.total) since API 3.16.0 (vaults:read)
 ```
 
 - `per_page` default 25, max 100
@@ -279,6 +282,9 @@ GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 
 | Status | Action |
 |---|---|
+| `400 unknown_field` | A field the route doesn't take; `error.details.fields` names it. Fix or drop it, never resend unchanged (tags/sections/relations since API 3.14.0, vaults/shares since 3.15.0). |
+| `400 invalid_<thing>_id` | A path id isn't a UUID (was `500`). Use the item's `id`. |
+| `400 immutable_field` | `PATCH /keys/:keyId` with scopes/expiry/vault limits. Make a new key instead. |
 | `401 missing_api_key` / `invalid_api_key_format` / `expired` / `revoked` | Stop. Report clearly. Ask user for a valid key. Do not retry with same key. |
 | `401 refhub_api_key_not_supported` | API key sent to a JWT-only route. Switch auth mode or stop. |
 | `403 missing_scope` | Report which scope is needed. Do not attempt a workaround. |

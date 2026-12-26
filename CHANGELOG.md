@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.2.1] - 2026-12-26
+
+### Changed
+- **Docs brought up to API 3.15.0** (refhub-io/.netlify#101). `SKILL.md`, `AGENTS.md` and `docs/api-mapping.md` now describe:
+  - vault create with `public_slug`, `category`, `abstract`, `bibbi_allowed`, and vault update taking `visibility`, `public_slug`, `bibbi_allowed` (3.13.0). The rule "never send visibility to `PATCH /vaults/:vaultId`" is gone;
+  - share update with `name`; relation update moving either paper; the owner-only curation fields on add and upsert, and upsert applying `tag_ids` (it used to ignore them);
+  - `PATCH /keys/:keyId` (label and description only; scopes, expiry and vault limits answer `immutable_field`);
+  - the errors enforced routes give: `400 unknown_field`, `invalid_<thing>_id`, `invalid_body`/`invalid_query` with `details.fields` (tags, sections and relations since 3.14.0, vaults and shares since 3.15.0), and a new rule: never resend an `unknown_field` request unchanged.
+- Also API 3.16.0 (refhub-io/.netlify#131): every paper response carries `tag_ids` and `drive_pdf_url`; the changes feed pages (`meta.total`, keep reading pages); inbox accept answers with the filed paper.
+- `api-routes.json` re-pinned from API 3.15.0 (adds `PATCH /keys/:keyId`).
+
 ## [3.2.0] - 2026-12-25
 
 ### Added
