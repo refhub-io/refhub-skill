@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Agent skill for operating RefHub through its public API",
-    "version": "3.2.0"
+    "version": "3.2.1"
   },
   "plugins": [
     {
       "name": "refhub-skill",
       "description": "Agent skill for operating RefHub through its public API - manage vaults, items, tags, relations, imports, search, export, and audit logs",
       "source": "./",
-      "version": "3.2.0"
+      "version": "3.2.1"
     }
   ]
 }
