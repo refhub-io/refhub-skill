@@ -2,7 +2,7 @@
 
 > // agent_skill for [refhub.io](https://refhub.io)
 
-agent skill for operating refhub through its public api (`/api/v1`). agents load `SKILL.md` to discover workflows and consult `docs/` for exact route contracts and behavioral rules. no implementation code — the skill is the contract.
+agent skill for operating refhub through its public api (`/api/v1`). agents load `SKILL.md` to discover workflows; exact route contracts are in the API's own description (`/api/v1/openapi.json`). no implementation code — the skill is the contract.
 
 ---
 
@@ -35,9 +35,7 @@ AGENTS.md                      ← instructions for other harnesses
 .claude-plugin/                ← Claude Code plugin + self-hosted marketplace manifest
 .codex-plugin/                 ← Codex plugin manifest
 .agents/plugins/marketplace.json ← self-hosted Codex marketplace manifest
-docs/
-  api-mapping.md  ← endpoint/scope/constraint reference
-  spec.md         ← per-workflow behavioral contracts
+api-openapi.json               ← pinned copy of the API's description, for the drift check (scripts/check-routes.mjs)
 ```
 
 ---
@@ -78,7 +76,7 @@ refhub --help               # discover all commands
 
 exit codes: `0` success · `1` api error · `2` bad arguments · `3` auth error.
 
-the cli covers all data routes plus `enrich` and `pdf upload`. for other management routes (google drive, key management) fall back to direct http as documented in `docs/`.
+the cli covers all data routes plus `enrich` and `pdf upload`. for other management routes (google drive, key management) fall back to direct http as `SKILL.md` documents (the API's `/api/v1/openapi.json` has every route's schemas).
 
 ---
 
@@ -235,8 +233,8 @@ Normal agent runtime is API-key-only:
 
 Verified against the live API that `POST/PATCH /vaults/:vaultId/items[/:itemId]` already accept the full field set from the frontend's publication dialog (`url`, `pdf_url`/`publisher_pdf`, `notes`, plus the bibtex-oriented fields) — CLI `items add`/`items update` now expose `--url` and `--pdf-url` alongside the existing `--notes`.
 
-`refhub pdf upload` performs a real Drive upload and returns the resulting URL in its response (`data.driveUrl`) immediately. It's also readable back afterward as `drive_pdf_url` on `items get`/`items list`/the refreshed row from `items update`. See `docs/spec.md` §7.25 and `docs/api-mapping.md` for details.
+`refhub pdf upload` performs a real Drive upload and returns the resulting URL in its response (`data.driveUrl`) immediately. It's also readable back afterward as `drive_pdf_url` on `items get`/`items list`/the refreshed row from `items update`. See `SKILL.md`'s "PDF upload" section.
 
 **Naming:** `data.driveUrl` (upload response) / `drive_pdf_url` (read routes) and `pdf_url` (publisher-hosted PDF, on the publication object) are unrelated fields — deliberately named differently to avoid confusion, since they used to share a near-identical name (`pdfUrl`) before this rename.
 
-**Reading PDFs:** `pdf_url` is a plain external link — fetch it like any web resource. `drive_pdf_url`/`driveUrl` is a Google Drive `view` link (an HTML viewer page); download the file itself with `refhub pdf download --vault <id> --item <id> --output <f>` or `GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content` (API 2.11.0+, your own copy only). See `docs/spec.md` §7.27 and `SKILL.md`'s "Reading a publication's PDF(s)" section.
+**Reading PDFs:** `pdf_url` is a plain external link — fetch it like any web resource. `drive_pdf_url`/`driveUrl` is a Google Drive `view` link (an HTML viewer page); download the file itself with `refhub pdf download --vault <id> --item <id> --output <f>` or `GET /api/v1/vaults/:vaultId/items/:itemId/pdf/content` (API 2.11.0+, your own copy only). See `SKILL.md`'s "Reading a publication's PDF(s)" section.

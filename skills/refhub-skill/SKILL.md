@@ -19,7 +19,7 @@ If the `refhub` CLI is available in the environment (`which refhub` succeeds), u
 >
 > If you'd rather not, I'll call the API directly for this session instead.
 
-If the user declines (or doesn't respond, or the environment can't run `npm install`), proceed with direct HTTP calls as documented in `docs/` — don't block the task on CLI setup.
+If the user declines (or doesn't respond, or the environment can't run `npm install`), proceed with direct HTTP calls as documented below (each workflow names its route and body) — don't block the task on CLI setup.
 
 **Setup:** The CLI reads `REFHUB_API_KEY` from the environment. A `--api-key` flag overrides it for one-off calls.
 
@@ -495,8 +495,8 @@ If a user requests one of these, state clearly that the feature is not yet avail
 
 ## References
 
-- `docs/api-mapping.md` — full endpoint table with scopes, permissions, and constraints
-- `docs/spec.md` — detailed per-workflow behavioral contracts and edge cases
+- the API's own description: `GET https://refhub-api.netlify.app/api/v1/openapi.json` (public) — every route with its scope and its input and output schemas
+- the API's README (github.com/refhub-io/.netlify) — the route list, auth model and endpoint contracts
 
 
 ## API-key Semantic Scholar and PDF workflows (2026-06)

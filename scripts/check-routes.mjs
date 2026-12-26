@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const LIVE_URL = process.env.REFHUB_OPENAPI_URL ?? 'https://refhub-api.netlify.app/api/v1/openapi.json';
 const ROOT = new URL('../', import.meta.url);
 /** The files whose routes are checked; SKILL.md's frontmatter declares the supported API versions. */
-export const DOCS = ['skills/refhub-skill/SKILL.md', 'docs/api-mapping.md', 'docs/spec.md', 'AGENTS.md'];
+export const DOCS = ['skills/refhub-skill/SKILL.md', 'AGENTS.md'];
 const METHODS = 'GET|POST|PATCH|PUT|DELETE';
 const WITH_BODY = new Set(['POST', 'PUT', 'PATCH']);
 

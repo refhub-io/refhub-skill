@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.2.4] - 2026-12-26
+
+### Removed
+- **`docs/spec.md` and `docs/api-mapping.md`.** The spec was the skill's original design, now implemented. The mapping was a third hand-kept copy of the API's route table (after the API's README and its OpenAPI description), and both had drifted. Docs keep only what says how to use, run or extend the skill.
+  - `SKILL.md`'s References now point to the API's own description (`/api/v1/openapi.json`) and README.
+  - The README, CONTRIBUTING and the drift check's file list (`scripts/check-routes.mjs`: `SKILL.md` and `AGENTS.md`) are updated to match.
+
 ## [3.2.3] - 2026-12-26
 
 ### Changed
