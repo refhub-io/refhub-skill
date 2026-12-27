@@ -4,6 +4,8 @@
 
 agent skill for operating refhub through its public api (`/api/v1`). agents load `SKILL.md` to discover workflows; exact route contracts are in the API's own description (`/api/v1/openapi.json`). no implementation code — the skill is the contract.
 
+**using claude.ai or chatgpt?** you don't need this skill there: add refhub's mcp server, `https://refhub-api.netlify.app/mcp`, as a connector and approve it on refhub ([step by step](https://refhub.io/guides/chat-apps/)). this skill is for coding agents (claude code, codex, pi, opencode and others): it adds the `/refhub` command and the paper drafter, and works through the cli, which can also read files on your computer.
+
 ---
 
 ## // capabilities
