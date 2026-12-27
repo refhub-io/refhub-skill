@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.4.1] - 2026-12-27
+
+### Changed
+- **The README points chat-app users to refhub's MCP server** (part of refhub-io/.netlify#102). In claude.ai or ChatGPT you add `https://refhub-api.netlify.app/mcp` as a connector and approve it on refhub, with a link to the step-by-step guide. This skill is for coding agents. No change to the skill itself.
+
 ## [3.4.0] - 2026-12-27
 
 ### Added
