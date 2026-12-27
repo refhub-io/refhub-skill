@@ -6,6 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.3.0] - 2026-12-27
+
+### Added
+- **Searching all papers** (API 3.21.0, refhub-io/.netlify#140; part of refhub-io/.netlify#102). `SKILL.md` and `AGENTS.md` describe `GET /search`: everything the key's owner can read, one entry per paper with the vaults and copies holding it, paged by `meta.next_cursor`. A vault-limited key searches only its vaults, and `meta.scope` says so: agents are told to mention it, so "not found" isn't read as "not in my library". Also the CLI's `refhub items search` without `--vault` (CLI 3.1.0).
+
+### Changed
+- The vault search matches every word as the web app does, newest first (API 3.21.0). The "most words first" fallback and "best first" are gone from the docs.
+- `api-openapi.json` re-pinned from API 3.21.0.
+
+### Removed
+- `410 route_removed` from both error tables and the Semantic Scholar notes: API 3.21.0 dropped those signposts, so the old root discovery routes now get the usual answer for an unknown route (`404 route_not_found`, once the key checks out).
+
 ## [3.2.4] - 2026-12-26
 
 ### Removed

@@ -11,7 +11,7 @@ agent skill for operating refhub through its public api (`/api/v1`). agents load
 with a scoped refhub api key for normal runtime work, an agent can:
 
 - manage vaults (create, update, delete, visibility, collaborators)
-- add, update, delete, search, and bulk-upsert papers
+- add, update, delete and bulk-upsert papers; search one vault or all your papers
 - import references from a doi, bibtex string, or url
 - manage tags and relations as first-class objects
 - sync incrementally via the changes feed

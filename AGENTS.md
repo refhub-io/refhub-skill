@@ -225,16 +225,19 @@ Notes:
 ### Search, stats, sync
 
 ```
-GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: every word in title/abstract/venue/authors/keywords (parts of words match), best first; author: part of one author's name, any case/order (API 3.17.1+); doi: ignores case and doi.org/doi: prefix, API 2.18.0+ (vaults:read)
+GET    /search?q=&author=&year=&doi=&tag=&type=&sort=&order=&per_page=&cursor=   # all papers the key can read (library, own + shared vaults; a vault-limited key: only its vaults, meta.scope), each with vaults + copies; page by meta.next_cursor; API 3.21.0+ (vaults:read)
+GET    /vaults/:vaultId/search?q=&author=&year=&doi=&tag=&type=&page=&per_page=   # q: every word in title/abstract/venue/authors/keywords (parts of words match), newest first (API 3.21.0+); author: part of one author's name, any case/order (API 3.17.1+); doi: ignores case and doi.org/doi: prefix, API 2.18.0+ (vaults:read)
 GET    /vaults/:vaultId/stats               # { vault_id, item_count, tag_count, relation_count } (vaults:read)
 GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp; paged (page, per_page ≤ 1000, meta.total) since API 3.16.0 (vaults:read)
 ```
 
 - `per_page` default 25, max 100
+- `GET /search` matches as the web app's All papers, and the vault search as its vault view: the same words find the same papers. With a vault-limited key, say so when reporting results (`meta.scope.note`).
+- CLI: `refhub items search [--q <words>] ... [--cursor <c>]` searches all papers; add `--vault <id>` (and `--page`) for one vault (CLI 3.1.0+).
 
 ### Semantic Scholar enrichment and lookup
 
-These routes live under `/semantic-scholar/*` and take an API key with `vaults:read`, or a signed-in session (API 2.19.0+). The old root routes (`/lookup`, `/search`, …) were removed in API 3.0.0 and answer `410 route_removed`.
+These routes live under `/semantic-scholar/*` and take an API key with `vaults:read`, or a signed-in session (API 2.19.0+). The old root routes (`/lookup`, `/recommendations`, …) were removed in API 3.0.0.
 
 ```text
 POST   /semantic-scholar/doi-metadata      # { doi } → metadata incl. volume/issue/pages (CrossRef, then OpenAlex, then Semantic Scholar); null if not found
@@ -292,7 +295,6 @@ GET    /audit?since=&until=&per_page=&page=            # global (JWT only)
 | `403 vault_not_allowed` | Key is vault-restricted and this vault isn't in its allowed set. Report and stop; do not try a different vault silently. |
 | `404 vault_not_found` | The vault doesn't exist, or it's private/protected and the key's owner has no access (API 2.13.0+; it used to be `403 insufficient_vault_access`). Don't assume a typo: tell the user it doesn't exist or isn't shared with them, and ask. |
 | `404` | Resource doesn't exist. Verify the id. Do not create a replacement silently. |
-| `410 route_removed` | A root discovery route removed in API 3.0.0. Call `error.details.use` (`/semantic-scholar/<name>`) instead. |
 | `409 duplicate_doi` | DOI import of a paper the vault already has (API 2.18.0+); `error.details.item_id` is it. Tell the user, don't retry. |
 | `409 relation_exists` | The items already have a relation in this direction (any type). `error.details.relation_id` is it: report it, or `PATCH` its type. Don't retry the create. |
 | `409 vault_archived` | Target vault is archived (`editor`/`owner`-level operation attempted). Report this and stop — do not retry, do not attempt a workaround. Reads are unaffected; only writes are rejected. |
