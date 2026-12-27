@@ -13,7 +13,7 @@ project uses [Semantic Versioning](https://semver.org/). History prior to
 
 ### Changed
 - The vault search matches every word as the web app does, newest first (API 3.21.0). The "most words first" fallback and "best first" are gone from the docs.
-- `api-openapi.json` re-pinned from API 3.21.0.
+- `api-openapi.json` re-pinned from API 3.21.0. The plugin manifests carry 3.3.0.
 
 ### Removed
 - `410 route_removed` from both error tables and the Semantic Scholar notes: API 3.21.0 dropped those signposts, so the old root discovery routes now get the usual answer for an unknown route (`404 route_not_found`, once the key checks out).
