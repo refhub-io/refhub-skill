@@ -187,6 +187,7 @@ PATCH  /vaults/:vaultId/tags/:tagId         # update { name?, color?, parent_id?
 DELETE /vaults/:vaultId/tags/:tagId         # delete; child tags become top-level (vaults:write)
 POST   /vaults/:vaultId/tags/attach         # attach { item_id, tag_ids } — idempotent (vaults:write)
 POST   /vaults/:vaultId/tags/detach         # detach { item_id, tag_ids } — ignores unattached (vaults:write)
+POST   /vaults/:vaultId/tags/apply          # { item_ids (1–50), add?, add_names?, remove? } — several papers, all or nothing; names a vault lacks are created; API 3.22.0+ (vaults:write)
 ```
 
 Tags don't power the public Codex discovery surface directly — Codex topic/tag pages derive their topics from tag names, keywords, and notes at read time; there is no separate "curated tag" resource. Section/featured curation (below) is the mechanism for controlling what a vault's public page highlights.
@@ -200,11 +201,13 @@ GET    /vaults/:vaultId/sections               # list (vaults:read)
 POST   /vaults/:vaultId/sections               # create { name, description?, position? } (vaults:admin + owner)
 PATCH  /vaults/:vaultId/sections/:sectionId    # update any subset of { name, description, position } (vaults:admin + owner)
 DELETE /vaults/:vaultId/sections/:sectionId    # delete (vaults:admin + owner)
+POST   /vaults/:vaultId/sections/arrange       # { sections?: [{ section_id?, name, description?, item_ids? }], remove_section_ids? } — all or nothing; API 3.22.0+ (vaults:admin + owner)
 ```
 
 - `name` required (non-empty) on create
 - deleting a section unfiles its items (`vault_publications.section_id` set to `null`) rather than deleting them
-- CLI: `refhub sections list|create|update|delete --vault <id> ...`
+- `sections/arrange`: listed sections in their new order (one without `section_id` is created); with `item_ids` they hold exactly those papers, in order; without, their papers stay; unlisted sections keep their order after these. Confirm removals with the user.
+- CLI: `refhub sections list|create|update|delete|arrange --vault <id> ...`; `refhub tags apply --vault <id> --items <id,id> [--add-name <n> ...]` (CLI 3.2.0+)
 
 ### Relations
 
