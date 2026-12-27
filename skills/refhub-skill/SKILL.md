@@ -349,6 +349,11 @@ All tag writes require `vaults:write` + editor. Reads require `vaults:read`.
 4. Delete: `DELETE /vaults/:vaultId/tags/:tagId` → `200 { data: { id } }`; removes the tag from every item; its child tags become top-level (`parent_id` null), they don't move to the deleted tag's parent
 5. Attach: `POST /vaults/:vaultId/tags/attach` with `{ item_id, tag_ids: [] }` — idempotent
 6. Detach: `POST /vaults/:vaultId/tags/detach` with `{ item_id, tag_ids: [] }` — silently ignores unattached ids
+7. Several papers at once: `POST /vaults/:vaultId/tags/apply` with `{ item_ids: [] (1–50), add?: [], add_names?: [], remove?: [] }` (API 3.22.0+). All or nothing: if any part fails, nothing changes. Prefer it over attach/detach per paper.
+   - `add_names` matches the vault's tags in any case; a name the vault lacks is created. Use it when the user names tags, rather than creating them first.
+   - At most 10 tags to add (ids and names together) and 10 to remove.
+   - Answers `{ item_ids, added_tag_ids, removed_tag_ids, created: [{ id, name }], links_added, links_removed }`: report `created`, so the user knows a new tag was made.
+   - CLI: `refhub tags apply --vault <id> --items <id,id> [--add <id,id>] [--add-name <name> ...] [--remove <id,id>]` (CLI 3.2.0+).
 
 Tags don't power public Codex discovery directly — Codex topic pages derive their topics from tag names, keywords, and notes at read time; there's no separate "curated tag" resource. Section/featured curation (below) controls what a vault's public page highlights.
 
@@ -362,7 +367,13 @@ Curated sections group a vault's items for display on its public Codex page. Lis
 2. Create: `POST /vaults/:vaultId/sections` with `{ name, description?, position? }` — `name` required, non-empty; `position` defaults to `0` if omitted
 3. Update: `PATCH /vaults/:vaultId/sections/:sectionId` with any subset of `{ name, description, position }` — `404 section_not_found` if the section doesn't exist in this vault
 4. Delete: `DELETE /vaults/:vaultId/sections/:sectionId` → `200 { data: { id } }` — unfiles the section's items (`section_id` set to `null`) rather than deleting them
-5. CLI: `refhub sections list|create|update|delete --vault <id> ...`
+5. Arrange in one go: `POST /vaults/:vaultId/sections/arrange` with `{ sections?: [{ section_id?, name, description?, item_ids? }], remove_section_ids?: [] }` (API 3.22.0+, owner). All or nothing. Prefer it to several create, update and item calls when reorganizing.
+   - `sections` are in their new order (at most 12, 300 papers across them). One without `section_id` is created; one with it is renamed, and described when `description` is given.
+   - With `item_ids`, those papers are filed there in that order and the section's other papers leave it. Without, its papers stay.
+   - Sections in `remove_section_ids` are deleted (their papers leave them). Sections not mentioned keep their order after the listed ones.
+   - Errors: `404 section_not_found` / `item_not_found`, `400 invalid_body` (a paper listed twice, a section both kept and removed).
+   - Confirm removals with the user before sending them.
+6. CLI: `refhub sections list|create|update|delete|arrange --vault <id> ...` (`arrange --file <arrangement.json>`, CLI 3.2.0+)
 
 ---
 

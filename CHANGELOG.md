@@ -6,6 +6,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.4.0] - 2026-12-27
+
+### Added
+- **Tagging several papers and arranging sections in one go** (API 3.22.0, refhub-io/.netlify#143; part of refhub-io/.netlify#102). `SKILL.md` and `AGENTS.md` describe:
+  - `POST /tags/apply`: 1–50 papers, all or nothing. Tags can be named: a name the vault lacks is created, and agents are told to report `created`.
+  - `POST /sections/arrange`: the owner's sections in one go, all or nothing. Agents are told to confirm removals first.
+  - The CLI forms `refhub tags apply` and `refhub sections arrange` (CLI 3.2.0).
+
+### Changed
+- `api-openapi.json` re-pinned from API 3.22.0; version 3.4.0 in every manifest.
+
 ## [3.3.0] - 2026-12-27
 
 ### Added
