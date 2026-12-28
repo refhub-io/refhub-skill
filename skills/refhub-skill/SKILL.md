@@ -13,7 +13,7 @@ If the `refhub` CLI is available in the environment (`which refhub` succeeds), u
 > The RefHub CLI isn't installed. It's the recommended way to run RefHub workflows — it handles auth, consistent JSON output, and error formatting for you. Want me to set it up now?
 >
 > ```sh
-> npm install -g @refhub/cli
+> npm install -g @refhub/cli          # needs Node 22.12+; on Node 18 or 20: npm install -g @refhub/cli@3
 > export REFHUB_API_KEY=rhk_<publicId>_<secret>   # get one from the RefHub web UI if you don't have one yet
 > ```
 >

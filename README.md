@@ -59,10 +59,10 @@ Keep this in your shell environment or a local env file. Do not paste live keys 
 
 ## // execution layer
 
-the [`refhub` cli](https://github.com/refhub/refhub-cli) is the recommended execution layer:
+the [`refhub` cli](https://github.com/refhub-io/refhub-cli) is the recommended execution layer:
 
 ```sh
-npm i -g @refhub/cli
+npm i -g @refhub/cli      # needs node 22.12+; on node 18 or 20: npm i -g @refhub/cli@3
 ```
 
 when available, agents use it instead of making http calls directly. the cli handles authentication, error formatting, and consistent output.
