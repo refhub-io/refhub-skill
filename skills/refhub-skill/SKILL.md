@@ -308,6 +308,12 @@ These routes are available to API-key agents under `/semantic-scholar/*` and req
 
 Only the `/semantic-scholar/...` paths work: the old root routes without it (`/lookup`, `/recommendations`, …) were removed in API 3.0.0.
 
+**Expand a vault (cascading citation expansion)** — API key with `vaults:read`; the vault's **owner** only (a fork they own counts; anyone else gets `403 not_vault_owner`)
+1. `POST /vaults/:vaultId/expand` with `{ source }` for each of `references` (papers the seeds cite), `citing` (papers citing them: the most cited and the newest) and `similar` (related works) — three calls, independent, so run them in parallel. Seeds: `seeds: [paper ids]`, at most 50 (`too_many_seeds`); left out, the vault's own papers if it has 50 or fewer (else `seeds_required`). An empty vault takes `{ source: "similar", topic }` instead (API 3.26.0+).
+2. Each answer is a list of candidates, most related first: `{ paper, links: [{ seed_id, how: "cites" | "cited_by" | "similar" }], in_vault, near_copy_of, relatedness }`. `relatedness` (0–1, or `null`) is one score from OpenAlex: shared topics and shared references with the seeds. Skip `in_vault` ones; say when one is `near_copy_of` a vault paper (probably the same paper: a garbled record or another version). Merge the three lists by DOI.
+3. Propose the papers to add, with why (`links`, `relatedness`), and add only what the user approves: `POST /vaults/:vaultId/items` (`vaults:write`), then save the citation links to the seeds that led to each with `POST /vaults/:vaultId/relations` (`{ publication_id, related_publication_id, relation_type: "cites" }`; `cites` links point from the citing paper to the cited one).
+4. A second round expands from the papers just added (`seeds`: their new ids). Two rounds are plenty; each one counts as heavy for rate limits, and a provider's refusal is that source's error (`429 openalex_rate_limited`, `openalex_budget_exhausted`; `503`): report it, the other sources stand.
+
 ---
 
 ### PDF upload
