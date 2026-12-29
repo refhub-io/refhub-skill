@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this
 project uses [Semantic Versioning](https://semver.org/). History prior to
 1.1.0 was not tracked in this file.
 
+## [3.5.0] - 2026-12-29
+
+### Added
+- **Expand a vault (cascading citation expansion):** a `SKILL.md` workflow and the `AGENTS.md` route for `POST /vaults/:vaultId/expand` (API 3.26.0). Run the three sources (references, citing, similar) in parallel, from up to 50 seed papers; candidates come most related first with one `relatedness` score, and `in_vault` / `near_copy_of` flags. Add only what the user approves, then save the `cites` links to the seeds. Owners only.
+
+### Changed
+- **`api-openapi.json` re-pinned** to API 3.26.0.
+
 ## [3.4.2] - 2026-12-28
 
 ### Changed

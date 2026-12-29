@@ -3,7 +3,7 @@
   "info": {
     "title": "refhub API",
     "description": "refhub's API: vaults, papers, tags, relations, the inbox, exports and discovery. Sign in with a refhub API key (scoped, optionally limited to some vaults) or, for account routes, a signed-in session.",
-    "version": "3.22.0"
+    "version": "3.26.0"
   },
   "servers": [
     {
@@ -1517,7 +1517,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "the browser extension's own Drive check, nothing a model needs"
       }
     },
     "/google-drive": {
@@ -2319,7 +2320,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "list_inbox"
+        ]
       },
       "post": {
         "operationId": "post_inbox",
@@ -2657,7 +2661,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "capture_to_inbox"
+        ]
       }
     },
     "/inbox/{itemId}": {
@@ -2733,7 +2740,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "triage_inbox"
+        ]
       }
     },
     "/inbox/{itemId}/accept": {
@@ -3015,7 +3025,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "triage_inbox"
+        ]
       }
     },
     "/inbox/{itemId}/merge": {
@@ -3201,7 +3214,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "triage_inbox"
+        ]
       }
     },
     "/inbox/{itemId}/postpone": {
@@ -3387,7 +3403,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "triage_inbox"
+        ]
       }
     },
     "/inbox/{itemId}/reject": {
@@ -3573,7 +3592,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "triage_inbox"
+        ]
       }
     },
     "/keys": {
@@ -3675,6 +3697,13 @@
                               "description": "a uuid"
                             },
                             "description": "the vaults it's limited to; empty for every vault"
+                          },
+                          "oauth_client_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "the chat app this key was made for when someone approved it (a connected app); null for an ordinary key"
                           }
                         },
                         "required": [
@@ -3811,6 +3840,13 @@
                             "description": "a uuid"
                           },
                           "description": "the vaults it's limited to; empty for every vault"
+                        },
+                        "oauth_client_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "the chat app this key was made for when someone approved it (a connected app); null for an ordinary key"
                         }
                       },
                       "required": [
@@ -4028,6 +4064,13 @@
                             "description": "a uuid"
                           },
                           "description": "the vaults it's limited to; empty for every vault"
+                        },
+                        "oauth_client_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "the chat app this key was made for when someone approved it (a connected app); null for an ordinary key"
                         }
                       },
                       "required": [
@@ -4133,6 +4176,10 @@
                     "description": "read-only: accepted, never applied"
                   },
                   "revoked_at": {
+                    "readOnly": true,
+                    "description": "read-only: accepted, never applied"
+                  },
+                  "oauth_client_id": {
                     "readOnly": true,
                     "description": "read-only: accepted, never applied"
                   }
@@ -4327,10 +4374,312 @@
                             "description": "a uuid"
                           },
                           "description": "the vaults it's limited to; empty for every vault"
+                        },
+                        "oauth_client_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "the chat app this key was made for when someone approved it (a connected app); null for an ordinary key"
                         }
                       },
                       "required": [
                         "id"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "request_id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "request_id"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "an error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-refhub-enforced": true
+      }
+    },
+    "/oauth/requests/{requestId}": {
+      "get": {
+        "operationId": "get_oauth_requests_requestId",
+        "summary": "A chat app's sign-in request, as the consent page shows it",
+        "x-refhub-scope": null,
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "x-error-code": "invalid_request_id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "client_name": {
+                          "type": "string",
+                          "description": "the name the app registered with: not verified"
+                        },
+                        "redirect_host": {
+                          "type": "string",
+                          "description": "where the browser goes back to: the app's real identity"
+                        },
+                        "verified": {
+                          "type": "boolean",
+                          "description": "the return host is a known chat app's (claude.ai, chatgpt.com); never decided by the name"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "denied",
+                            "exchanged",
+                            "expired"
+                          ]
+                        },
+                        "expires_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "client_name",
+                        "redirect_host",
+                        "verified",
+                        "status"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "request_id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "request_id"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "an error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-refhub-enforced": true
+      }
+    },
+    "/oauth/requests/{requestId}/approve": {
+      "post": {
+        "operationId": "post_oauth_requests_requestId_approve",
+        "summary": "Approve a chat app: it gets an API key with these scopes and vaults",
+        "x-refhub-scope": null,
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "x-error-code": "invalid_request_id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "redirect_url": {
+                          "type": "string",
+                          "description": "send the browser here: back to the app"
+                        }
+                      },
+                      "required": [
+                        "redirect_url"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "request_id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "request_id"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "an error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scopes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "vaults:read",
+                        "vaults:write",
+                        "vaults:export",
+                        "vaults:admin"
+                      ]
+                    },
+                    "description": "must include vaults:read"
+                  },
+                  "vault_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "the vaults it's limited to; empty or left out for every vault"
+                  }
+                },
+                "required": [
+                  "scopes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-refhub-enforced": true
+      }
+    },
+    "/oauth/requests/{requestId}/deny": {
+      "post": {
+        "operationId": "post_oauth_requests_requestId_deny",
+        "summary": "Turn a chat app's sign-in request down",
+        "x-refhub-scope": null,
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "x-error-code": "invalid_request_id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "redirect_url": {
+                          "type": "string",
+                          "description": "send the browser here: back to the app"
+                        }
+                      },
+                      "required": [
+                        "redirect_url"
                       ]
                     },
                     "meta": {
@@ -4512,7 +4861,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "reads an uploaded PDF file; a remote server can't read the user's local files"
       }
     },
     "/provider-keys": {
@@ -5256,7 +5606,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "search_papers"
+        ]
       }
     },
     "/semantic-scholar/citations": {
@@ -5347,7 +5700,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "paper_graph"
+        ]
       }
     },
     "/semantic-scholar/cited-by": {
@@ -5438,7 +5794,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "an alias of citations (paper_graph kind citations)"
       }
     },
     "/semantic-scholar/doi-metadata": {
@@ -5522,7 +5879,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "lookup_paper",
+          "enrich_papers"
+        ]
       }
     },
     "/semantic-scholar/lookup": {
@@ -5618,7 +5979,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "lookup_paper"
+        ]
       }
     },
     "/semantic-scholar/recommendations": {
@@ -5732,7 +6096,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "paper_graph"
+        ]
       }
     },
     "/semantic-scholar/references": {
@@ -5823,7 +6190,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "paper_graph",
+          "suggest_relations"
+        ]
       }
     },
     "/semantic-scholar/related": {
@@ -5937,7 +6308,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "an alias of recommendations (paper_graph kind recommendations)"
       }
     },
     "/semantic-scholar/search": {
@@ -6027,7 +6399,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "find_papers"
+        ]
       }
     },
     "/vaults": {
@@ -6169,7 +6544,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "list_vaults"
+        ]
       },
       "post": {
         "operationId": "post_vaults",
@@ -6395,7 +6773,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "create_vault"
+        ]
       }
     },
     "/vaults/{vaultId}": {
@@ -6575,7 +6956,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "get_vault"
+        ]
       },
       "patch": {
         "operationId": "patch_vaults_vaultId",
@@ -6835,7 +7219,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "update_vault"
+        ]
       },
       "delete": {
         "operationId": "delete_vaults_vaultId",
@@ -6909,7 +7296,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "deleting a vault is for the web app and the CLI only, never a model"
       }
     },
     "/vaults/{vaultId}/archive": {
@@ -7053,7 +7441,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "archiving a vault is for the web app and the CLI only, never a model"
       }
     },
     "/vaults/{vaultId}/audit": {
@@ -7245,7 +7634,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "vault_activity"
+        ]
       }
     },
     "/vaults/{vaultId}/changes": {
@@ -7516,7 +7908,178 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "vault_changes"
+        ]
+      }
+    },
+    "/vaults/{vaultId}/expand": {
+      "post": {
+        "operationId": "post_vaults_vaultId_expand",
+        "summary": "One source of one cascading-expansion round: papers the seeds cite (references), papers citing them (citing) or similar papers, each with the seeds that led to it; or a topic search for an empty vault. Each candidate scores its relatedness to the seeds. Owners only; at most 50 seeds",
+        "x-refhub-scope": "vaults:read",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vaultId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "x-error-code": "invalid_vault_id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "paper": {
+                            "type": "object"
+                          },
+                          "links": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "seed_id": {
+                                  "type": "string"
+                                },
+                                "how": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cites",
+                                    "cited_by",
+                                    "similar"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "seed_id",
+                                "how"
+                              ]
+                            }
+                          },
+                          "in_vault": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "the vault paper this candidate already is"
+                          },
+                          "near_copy_of": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "a vault paper whose title this one mostly holds: probably the same paper (still addable)"
+                          },
+                          "relatedness": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "0–1: the average of topic overlap and shared references with the seeds (OpenAlex); null when neither is known"
+                          }
+                        },
+                        "required": [
+                          "paper",
+                          "links",
+                          "in_vault",
+                          "near_copy_of",
+                          "relatedness"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "request_id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "request_id"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "an error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "references",
+                      "citing",
+                      "similar"
+                    ],
+                    "x-error-code": "invalid_source"
+                  },
+                  "seeds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "x-error-code": "invalid_seeds",
+                    "description": "paper ids to expand from, at most 50; left out, the vault's papers (if 50 or fewer)"
+                  },
+                  "topic": {
+                    "type": "string",
+                    "x-error-code": "invalid_topic",
+                    "description": "instead of seeds: a topic search (an empty vault's first round)"
+                  }
+                },
+                "required": [
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "the web app's cascading expansion view; an MCP tool may follow"
       }
     },
     "/vaults/{vaultId}/export": {
@@ -7583,7 +8146,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "export_vault"
+        ]
       }
     },
     "/vaults/{vaultId}/import/bibtex": {
@@ -7716,7 +8282,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "create_vault",
+          "add_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/import/doi": {
@@ -7973,7 +8543,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "create_vault",
+          "add_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/import/url": {
@@ -8236,7 +8810,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "add_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/items": {
@@ -8588,7 +9165,12 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "search_papers",
+          "enrich_papers",
+          "suggest_relations"
+        ]
       },
       "post": {
         "operationId": "post_vaults_vaultId_items",
@@ -9176,7 +9758,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "add_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/items/import-preview": {
@@ -9617,7 +10202,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "add_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/items/state": {
@@ -9751,7 +10339,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "set_paper_state"
+        ]
       }
     },
     "/vaults/{vaultId}/items/upsert": {
@@ -10196,7 +10787,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "a bulk upsert by DOI or BibTeX key is a sync job for the CLI; add_papers adds, and its DOI and BibTeX imports skip papers the vault has"
       }
     },
     "/vaults/{vaultId}/items/{itemId}": {
@@ -10429,7 +11021,12 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "get_paper",
+          "update_paper",
+          "enrich_papers"
+        ]
       },
       "delete": {
         "operationId": "delete_vaults_vaultId_items_itemId",
@@ -10513,7 +11110,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "remove_papers"
+        ]
       },
       "patch": {
         "operationId": "patch_vaults_vaultId_items_itemId",
@@ -11090,7 +11690,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "update_paper",
+          "enrich_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/items/{itemId}/pdf": {
@@ -11203,7 +11807,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "attach_pdf"
+        ]
       }
     },
     "/vaults/{vaultId}/items/{itemId}/pdf/complete": {
@@ -11316,7 +11923,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "a resumable upload of local PDF bytes; attach_pdf stores a PDF from a URL instead"
       }
     },
     "/vaults/{vaultId}/items/{itemId}/pdf/content": {
@@ -11446,7 +12054,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "pdf_link"
+        ]
       }
     },
     "/vaults/{vaultId}/items/{itemId}/pdf/outline": {
@@ -11523,7 +12134,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "pdf_outline"
+        ]
       }
     },
     "/vaults/{vaultId}/items/{itemId}/pdf/session": {
@@ -11605,7 +12219,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "a resumable upload of local PDF bytes; attach_pdf stores a PDF from a URL instead"
       }
     },
     "/vaults/{vaultId}/items/{itemId}/pdf/text": {
@@ -11719,7 +12334,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "read_pdf"
+        ]
       }
     },
     "/vaults/{vaultId}/items/{itemId}/references": {
@@ -11814,7 +12432,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "paper_references"
+        ]
       }
     },
     "/vaults/{vaultId}/relations": {
@@ -11925,7 +12546,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "list_relations",
+          "suggest_relations"
+        ]
       },
       "post": {
         "operationId": "post_vaults_vaultId_relations",
@@ -12064,7 +12689,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "relate_papers",
+          "suggest_relations"
+        ]
       }
     },
     "/vaults/{vaultId}/relations/{relationId}": {
@@ -12241,7 +12870,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "relate_papers"
+        ]
       },
       "delete": {
         "operationId": "delete_vaults_vaultId_relations_relationId",
@@ -12325,7 +12957,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "relate_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/search": {
@@ -12677,7 +13312,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "search_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/sections": {
@@ -12785,7 +13423,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "list_sections"
+        ]
       },
       "post": {
         "operationId": "post_vaults_vaultId_sections",
@@ -12922,7 +13563,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "arrange_sections makes, renames, orders and removes sections in one call (sections/arrange)"
       }
     },
     "/vaults/{vaultId}/sections/arrange": {
@@ -13076,7 +13718,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "arrange_sections"
+        ]
       }
     },
     "/vaults/{vaultId}/sections/{sectionId}": {
@@ -13238,7 +13883,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "arrange_sections makes, renames, orders and removes sections in one call (sections/arrange)"
       },
       "delete": {
         "operationId": "delete_vaults_vaultId_sections_sectionId",
@@ -13322,7 +13968,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "arrange_sections removes sections (remove_section_ids, with confirm)"
       }
     },
     "/vaults/{vaultId}/shares": {
@@ -13457,7 +14104,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "manage_sharing"
+        ]
       },
       "post": {
         "operationId": "post_vaults_vaultId_shares",
@@ -13625,7 +14275,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "manage_sharing"
+        ]
       }
     },
     "/vaults/{vaultId}/shares/{shareId}": {
@@ -13836,7 +14489,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "manage_sharing"
+        ]
       },
       "delete": {
         "operationId": "delete_vaults_vaultId_shares_shareId",
@@ -13920,7 +14576,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "manage_sharing"
+        ]
       }
     },
     "/vaults/{vaultId}/stats": {
@@ -14005,7 +14664,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "get_vault"
+        ]
       }
     },
     "/vaults/{vaultId}/tags": {
@@ -14137,7 +14799,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "list_tags",
+          "tag_papers"
+        ]
       },
       "post": {
         "operationId": "post_vaults_vaultId_tags",
@@ -14306,7 +14972,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "manage_tags"
+        ]
       }
     },
     "/vaults/{vaultId}/tags/apply": {
@@ -14487,7 +15156,11 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "add_papers",
+          "tag_papers"
+        ]
       }
     },
     "/vaults/{vaultId}/tags/attach": {
@@ -14604,7 +15277,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "tag_papers does attach and detach in one all-or-nothing call (tags/apply)"
       }
     },
     "/vaults/{vaultId}/tags/detach": {
@@ -14721,7 +15395,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "tag_papers does attach and detach in one all-or-nothing call (tags/apply)"
       }
     },
     "/vaults/{vaultId}/tags/{tagId}": {
@@ -14919,7 +15594,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "manage_tags"
+        ]
       },
       "delete": {
         "operationId": "delete_vaults_vaultId_tags_tagId",
@@ -15003,7 +15681,10 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-tools": [
+          "manage_tags"
+        ]
       }
     },
     "/vaults/{vaultId}/visibility": {
@@ -15202,7 +15883,8 @@
             }
           }
         },
-        "x-refhub-enforced": true
+        "x-refhub-enforced": true,
+        "x-refhub-not-a-tool": "update_vault sets visibility through PATCH /vaults/:vaultId, which takes the same fields"
       }
     }
   }

@@ -238,6 +238,14 @@ GET    /vaults/:vaultId/changes?since=      # items updated after ISO timestamp;
 - `GET /search` matches as the web app's All papers, and the vault search as its vault view: the same words find the same papers. With a vault-limited key, say so when reporting results (`meta.scope.note`).
 - CLI: `refhub items search [--q <words>] ... [--cursor <c>]` searches all papers; add `--vault <id>` (and `--page`) for one vault (CLI 3.1.0+).
 
+### Cascading citation expansion
+
+The vault's owner only; an API key with `vaults:read`, or a signed-in session (API 3.26.0+).
+
+```text
+POST   /vaults/:vaultId/expand   # { source: references | citing | similar, seeds?: [≤50 ids] | topic? } → candidates { paper, links, in_vault, near_copy_of, relatedness }, most related first
+```
+
 ### Semantic Scholar enrichment and lookup
 
 These routes live under `/semantic-scholar/*` and take an API key with `vaults:read`, or a signed-in session (API 2.19.0+). The old root routes (`/lookup`, `/recommendations`, …) were removed in API 3.0.0.
